@@ -3,6 +3,10 @@
 Record important decisions here: scope changes, technology choices, interface agreements, and reviews that changed the result. Newest entries go at the top.
 
 | Date | Decision | Related issue / PR | Notes |
+| 2026-11-30 | Set initial upload limits: 5 MB file size, 10-minute song length | I-08 | Adjust after testing real MIDI files |
+| 2026-11-30 | Defined the shared game data model (GameNote with grouped sounds, NoteState, Song, Result-style errors) | I-06 | Pending team approval in PR |
+| 2026-11-30 | Adopted MIDI conversion rules: track selection, note grouping, highest-note chord reduction, tap notes only | I-04 | See "MIDI Conversion and Game Data Model" |
+| 2026-11-30 | Removed Shift octave switching; adopted Pitch Class Mapping (12 keys, original pitch preserved, no 2-octave limit) | I-04 | Scope change from the functional specification |
 |---|---|---|---|
 | 2026-11-30 | Proposed Tone.PolySynth for the MVP and Tone.Sampler with Salamander piano samples as a later upgrade | #6 | Pending team confirmation of perceived delay |
 | 2026-11-27 | Proposed TypeScript and Vite as the initial technology stack | #ISSUE_NUMBER | Pending team approval |
@@ -87,13 +91,8 @@ Actual gameplay implementation, MIDI conversion, audio playback, rendering, and 
 
 Detailed technical decisions will be recorded when the corresponding features are designed and implemented.
 
-### Team Approval
 
-- [ ] Review the candidate technology stacks.
-- [ ] Confirm team experience with the proposed technologies.
-- [ ] Agree on the final technology stack at a team meeting.
-
-**Status:** Proposed
+**Status:** Accepted
 
 
 ---
@@ -152,5 +151,58 @@ Not verified: the license and modification status of the Salamander subset hoste
 - Author: sound plays on key press and the volume slider changes the volume while playing. Browser and audio device: Edge, speakers. Perceived delay: immediate
 - Tone.Sampler was not tested.
 - To run: `npm ci`, `npm run dev`, then open `http://localhost:5173/piano-test.html`.
+
+**Status:** Accepted
+
+---
+
+## MIDI Conversion and Game Data Model
+
+### Context
+
+The original functional specification used 12 keys plus Shift to raise one octave, which limited playable notes to two octaves. MIDI files often use a wider range, and uploaded files may contain several tracks and chords. The technical design document (Investigate MIDI file parsing) refined these rules.
+
+### Decisions
+
+**Input mapping (scope change)**
+
+- The player uses 12 fixed keys mapped to pitch classes (`MIDI pitch mod 12`).
+- The original MIDI pitch is kept for playback. No octave folding, no global transposition, no Shift.
+- Files are not rejected only because they exceed two octaves.
+- A wrong key plays the input pitch class in the target note's octave (Context-aware Octave).
+
+**Conversion rules**
+
+- Track selection: built-in songs use a preassigned melody track. Uploaded songs use a selected track, excluding drum tracks.
+- Notes with the same start time and the same pitch class are grouped into one game note with several sounds.
+- When notes with different pitch classes start together, the highest note is kept.
+- MVP uses tap notes only. Duration is used only for audio length.
+
+**Data model**
+
+- `GameNote` stores pitch class, input key, start time, and a `sounds` array of original pitches.
+- Times are stored in seconds, matching `@tonejs/midi` and `AudioContext.currentTime`.
+- Charts are stored at 1× speed. Playback speed is applied at play time.
+- Per-play judgment state (`NoteState`) is kept separate from chart data, so a retry only resets state.
+- Each stored chart has a chart version, so charts can be regenerated when the conversion changes.
+- Module functions return "success + data" or "failure + reason" instead of throwing.
+
+**Upload validation**
+
+- Validation checks the MIDI format itself, not only the file extension.
+- Initial limits: 5 MB file size, 10-minute song length.
+
+### Rationale
+
+- Pitch class mapping keeps the original melody and supports the full MIDI range with 12 keys, which is simpler for beginners than switching octaves.
+- Grouping same-pitch-class notes avoids requiring the same key twice at the same moment.
+- Keeping one melody track and reducing chords keeps the game playable on a computer keyboard and avoids keyboard rollover limits.
+- Storing charts at 1× speed lets one stored chart serve all eight speeds.
+
+### Open Questions
+
+- Fail condition: fail on the 8th miss (matches the 8-life UI) or on the 9th miss ("more than 8 misses" in the specification).
+- Whether a key press with no target note counts as a miss, and whether it affects accuracy.
+- Threshold values for chord complexity and note density in upload validation.
 
 **Status:** Proposed
