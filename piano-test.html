@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Piano sound experiment (#6)</title>
+</head>
+<body>
+  <h1>Piano sound experiment</h1>
+  <button id="start">Click to enable audio</button>
+  <p>Keys: A W S E D H U J I K O L (hold Shift for one octave higher)</p>
+
+  <p>
+    Volume:
+    <input id="vol" type="range" min="0" max="100" value="80" />
+    <span id="volText">80</span>
+    <span id="dbText"></span>
+  </p>
+
+  <p id="log">Waiting...</p>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <script>
+    const keyMap = {
+      KeyA: 60, KeyW: 61, KeyS: 62, KeyE: 63, KeyD: 64, KeyH: 65,
+      KeyU: 66, KeyJ: 67, KeyI: 68, KeyK: 69, KeyO: 70, KeyL: 71
+    };
+    const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+    let ready = false;
+
+    // 0-100 slider -> dB. 0 = mute, 100 = 0 dB, in between = -40..0 dB
+    function applyVolume(v) {
+      const db = v === 0 ? -Infinity : -40 + (v / 100) * 40;
+      Tone.Destination.volume.value = db;
+      document.getElementById('volText').textContent = v;
+      document.getElementById('dbText').textContent =
+        v === 0 ? '(muted)' : `(${db.toFixed(1)} dB)`;
+    }
+    const vol = document.getElementById('vol');
+    vol.addEventListener('input', () => applyVolume(Number(vol.value)));
+    applyVolume(Number(vol.value));
+
+    document.getElementById('start').onclick = async () => {
+      await Tone.start();
+      ready = true;
+      document.getElementById('log').textContent = 'Audio ready. Press keys.';
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (!ready || e.repeat) return;
+      const base = keyMap[e.code];
+      if (base === undefined) return;
+      const midi = base + (e.shiftKey ? 12 : 0);
+      const t0 = performance.now();
+      synth.triggerAttackRelease(Tone.Frequency(midi, 'midi'), '8n');
+      const ms = (performance.now() - t0).toFixed(2);
+      document.getElementById('log').textContent =
+        `key ${e.code} ${e.shiftKey ? '+ Shift ' : ''}-> MIDI ${midi} (${Tone.Frequency(midi, 'midi').toNote()}), call took ${ms} ms, baseLatency ${(Tone.getContext().baseLatency*1000).toFixed(1)} ms`;
+    });
+  </script>
+</body>
+</html>
