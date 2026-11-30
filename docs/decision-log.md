@@ -4,6 +4,7 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 | Date | Decision | Related issue / PR | Notes |
 |---|---|---|---|
+| 2026-11-30 | Proposed Tone.PolySynth for the MVP and Tone.Sampler with Salamander piano samples as a later upgrade | #6 | Pending team confirmation of perceived delay |
 | 2026-11-27 | Proposed TypeScript and Vite as the initial technology stack | #ISSUE_NUMBER | Pending team approval |
 | 2026-11-19 | Adopted collaboration rules (CONTRIBUTING.md) and repository setup | - | Initial setup |
 
@@ -91,5 +92,65 @@ Detailed technical decisions will be recorded when the corresponding features ar
 - [ ] Review the candidate technology stacks.
 - [ ] Confirm team experience with the proposed technologies.
 - [ ] Agree on the final technology stack at a team meeting.
+
+**Status:** Proposed
+
+
+---
+
+## Piano Sound Playback
+
+### Context
+
+KeyFall needs to play a piano-like sound when a key is pressed. MIDI files contain note information only, so the game must generate or play back the sound itself. The sound must not feel late, because judgment uses a window of ±70 ms (Perfect) and ±150 ms (Good).
+
+### Alternatives Considered
+
+| Option | Implementation | Audio files | License | Notes |
+|---|---|---|---|---|
+| Synthesizer | Tone.PolySynth | None | Tone.js: MIT | Sound is synthetic, not a real piano. Plays several notes at once. |
+| Sample audio | Tone.Sampler + Salamander Grand Piano v3 | Required | Tone.js: MIT, samples: CC BY 3.0 | Natural piano sound. Needs sample loading and author credit. |
+| SoundFont | Extra SoundFont player library | Required (.sf2) | Varies per file | Needs an extra library and per-file license checks. Not adopted. |
+
+### Proposed Decision
+
+- **MVP:** Tone.PolySynth. No audio files and no sample license are needed.
+- **Upgrade (if time allows):** Tone.Sampler with Salamander Grand Piano v3.
+- **Not adopted:** SoundFont.
+
+### Rationale
+
+- PolySynth plays several notes at once, which is needed when one key maps to notes in more than one octave.
+- Synthesized sound avoids file loading and extra license obligations.
+- Tone.Sampler is a Tone.js feature, so switching later does not change the audio library.
+- SoundFont adds a library and per-file license checks without a clear benefit for the MVP.
+
+### Speed Change and Accompaniment
+
+Background accompaniment is not needed for the MVP. The melody track is not played automatically, and a speed change only rescales note start times and durations, so pitch does not change. This is a design-based conclusion and has not been tested.
+
+### Volume Control
+
+A 0-100 slider can be connected to `Tone.Destination.volume`, which uses decibels. In the experiment the slider was mapped to -40..0 dB (0 = mute) and changed the volume while playing. The final mapping curve is decided in the implementation issue (I-24).
+
+### Audio Source and Licenses
+
+| Item | Used when | License | Obligation |
+|---|---|---|---|
+| Tone.js | MVP | MIT | Keep the license notice and list it in README |
+| Salamander Grand Piano v3 (Alexander Holm) | Only if Tone.Sampler is adopted | CC BY 3.0 Unported | Credit the author, name the license with a link, and note any changes |
+
+Sources: github.com/Tonejs/Tone.js, github.com/sfzinstruments/SalamanderGrandPiano, creativecommons.org/licenses/by/3.0/
+
+If the sampler is adopted, both licenses apply, and both must be listed in README (Third-Party Materials) and on the Credits screen.
+
+Not verified: the license and modification status of the Salamander subset hosted at `tonejs.github.io/audio/salamander/`, and the actual sample size and load time.
+
+### Verification
+
+- Experimental page: `piano-test.html` (Tone.PolySynth, volume slider, Shift = one octave higher).
+- Author: sound plays on key press and the volume slider changes the volume while playing. Browser and audio device: Edge, speakers. Perceived delay: immediate
+- Tone.Sampler was not tested.
+- To run: `npm ci`, `npm run dev`, then open `http://localhost:5173/piano-test.html`.
 
 **Status:** Proposed
