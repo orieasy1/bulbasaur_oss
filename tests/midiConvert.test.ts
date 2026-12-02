@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { groupNotes, readTrackNotes } from '../src/core/midiConvert';
-import type { RawNote } from '../src/core/midiConvert';
+import { groupNotes, readTrackNotes, trimOverlaps } from '../src/core/midiConvert';
+import type { MelodyGroup, RawNote } from '../src/core/midiConvert';
 
 // Read a test MIDI file as an ArrayBuffer (a Buffer can share a larger memory pool, so slice it)
 function loadMidi(name: string): ArrayBuffer {
@@ -103,5 +103,98 @@ describe('groupNotes', () => {
 
   it('returns nothing for an empty list', () => {
     expect(groupNotes([])).toEqual({ groups: [], background: [] });
+  });
+});
+
+// A melody group with one sound, for tests that do not need a MIDI file
+const group = (startTime: number, duration: number, pitch = 60): MelodyGroup => ({
+  startTime,
+  pitchClass: pitch % 12,
+  sounds: [{ pitch, duration, velocity: 0.8 }],
+});
+
+// Read a test file, group its notes, and cut the overlaps (track 0)
+function trimFile(name: string) {
+  return trimOverlaps(groupFile(name).groups);
+}
+
+// No note may still be sounding when the next one starts (tiny margin for float rounding)
+function expectNoOverlap(groups: MelodyGroup[]) {
+  groups.forEach((g, i) => {
+    const next = groups[i + 1];
+    if (next === undefined) return;
+    const end = g.startTime + Math.max(...g.sounds.map((s) => s.duration));
+    expect(end).toBeLessThanOrEqual(next.startTime + 1e-9);
+  });
+}
+
+describe('trimOverlaps', () => {
+  it('cuts notes that are still sounding when the next note starts', () => {
+    const before = groupFile('overlap.mid').groups.map((g) => g.sounds[0].duration);
+    const after = trimFile('overlap.mid');
+    expect(before).toEqual([1, 1, 0.5]); // as written in the file
+    expect(after.map((g) => g.sounds[0].duration)).toEqual([0.5, 0.5, 0.5]);
+    expect(after.map((g) => g.startTime)).toEqual([0, 0.5, 1]); // start times do not move
+  });
+
+  it('keeps the length of notes that end before the next note starts', () => {
+    const result = trimOverlaps([group(0, 0.2), group(1, 0.3)]);
+    expect(result.map((g) => g.sounds[0].duration)).toEqual([0.2, 0.3]);
+  });
+
+  it('keeps the full length of the last note', () => {
+    const result = trimOverlaps([group(0, 5)]);
+    expect(result[0].sounds[0].duration).toBe(5);
+  });
+
+  it('cuts every sound of a grouped note', () => {
+    const grouped: MelodyGroup = {
+      startTime: 0,
+      pitchClass: 0,
+      sounds: [48, 60, 72].map((pitch) => ({ pitch, duration: 2, velocity: 0.8 })),
+    };
+    const result = trimOverlaps([grouped, group(0.5, 0.5, 62)]);
+    expect(result[0].sounds.map((s) => s.duration)).toEqual([0.5, 0.5, 0.5]);
+  });
+
+  it('cuts the first note of a pair that is just outside the grouping tolerance', () => {
+    const result = trimFile('grouping-tolerance.mid');
+    // E4 at 4 s and E5 at 4.011 s are two notes, so E4 is cut after 0.011 s; same for F4 (0.020 s)
+    expect(result[2].sounds[0].duration).toBeCloseTo(0.011, 6);
+    expect(result[4].sounds[0].duration).toBeCloseTo(0.02, 6);
+  });
+
+  it('does not change a melody that does not overlap', () => {
+    const before = groupFile('tempo-change.mid').groups.map((g) => g.sounds[0].duration);
+    const after = trimFile('tempo-change.mid').map((g) => g.sounds[0].duration);
+    after.forEach((duration, i) => expect(duration).toBeCloseTo(before[i], 6));
+  });
+
+  it('leaves no overlapping notes in any test file', () => {
+    const files = [
+      'basic-melody.mid',
+      'two-tracks.mid',
+      'same-pitch-class.mid',
+      'chord-highest-note.mid',
+      'grouping-tolerance.mid',
+      'overlap.mid',
+      'tempo-change.mid',
+    ];
+    files.forEach((name) => expectNoOverlap(trimFile(name)));
+  });
+
+  it('does not change the list it receives', () => {
+    const input = [group(0, 2), group(0.5, 2)];
+    trimOverlaps(input);
+    expect(input.map((g) => g.sounds[0].duration)).toEqual([2, 2]);
+  });
+
+  it('sorts the result by start time even if the input is not sorted', () => {
+    const result = trimOverlaps([group(1, 0.5), group(0, 0.5), group(0.5, 0.5)]);
+    expect(result.map((g) => g.startTime)).toEqual([0, 0.5, 1]);
+  });
+
+  it('returns an empty list for an empty list', () => {
+    expect(trimOverlaps([])).toEqual([]);
   });
 });

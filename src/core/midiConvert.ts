@@ -85,3 +85,21 @@ export function groupNotes(notes: RawNote[]): { groups: MelodyGroup[]; backgroun
 
   return { groups, background };
 }
+
+/**
+ * Cut every sound at the start of the next note, so two melody notes never sound together.
+ * Only the melody groups are cut; background notes keep their length.
+ * The input is not changed, and the result is sorted by start time.
+ */
+export function trimOverlaps(groups: MelodyGroup[]): MelodyGroup[] {
+  const sorted = [...groups].sort((a, b) => a.startTime - b.startTime);
+  return sorted.map((group, i) => {
+    const next = sorted[i + 1];
+    // Time between this note and the next one. The last note has no next note, so no limit.
+    const room = next === undefined ? Infinity : next.startTime - group.startTime;
+    return {
+      ...group,
+      sounds: group.sounds.map((sound) => ({ ...sound, duration: Math.min(sound.duration, room) })),
+    };
+  });
+}
