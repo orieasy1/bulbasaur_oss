@@ -60,13 +60,13 @@ export interface PlayState {
   score: number; // >= 0, shown with 2 decimals
   combo: number; // integer >= 0
   counts: JudgmentCounts;
-  lives: number; // integer 0-8 (TBD: fail on the 8th or 9th miss)
+  lives: number; // integer 0-8, starts at 8, one per miss; the song fails when it reaches 0 (the 8th miss)
 }
 
 export interface GameResult {
   outcome: 'complete' | 'fail';
   score: number;
-  accuracy: number; // 0-100, formula TBD (design doc 13.2)
+  accuracy: number; // 0-100, formula is defined in the result issue (I-12, #13)
   counts: JudgmentCounts;
 }
 

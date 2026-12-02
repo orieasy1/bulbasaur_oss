@@ -24,8 +24,8 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 | Key sound | #25 | `playNote` | `pitch: number, duration: number, velocity: number` | `void` | Proposed |
 | Screen navigation | #14 | TBD | | | Owner to define |
 
-## Open questions
+## Decisions and deferred items
 
-- Fail condition: the 8th or the 9th miss (see decision log, Open Questions).
-- Accuracy formula (design doc 13.2).
-- Whether background notes need their own type (design doc 6.1 `BackgroundNote`).
+- Fail condition: `PlayState.lives` starts at 8 and the song fails when it reaches 0 (the 8th miss), matching the 8-life UI.
+- Accuracy formula: defined in the result issue (I-12, #13). `GameResult.accuracy` only holds the value.
+- `BackgroundNote`: defined in the background playback issue (I-36), not in this document.
