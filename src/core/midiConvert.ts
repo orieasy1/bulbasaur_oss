@@ -1,5 +1,5 @@
 import { Midi } from '@tonejs/midi';
-import type { Result } from '../types/game';
+import type { MidiSound, Result } from '../types/game';
 
 /** One note exactly as it is written in the MIDI file, before any grouping. */
 export interface RawNote {
@@ -30,4 +30,58 @@ export function readTrackNotes(data: ArrayBuffer, trackIndex: number): Result<Ra
     velocity: note.velocity,
   }));
   return { ok: true, value: notes };
+}
+
+/** Notes starting within this many seconds of the first note of a group count as simultaneous. */
+export const GROUPING_TOLERANCE = 0.01;
+
+// 0.01 cannot be stored exactly as a float, so "exactly 0.010 s apart" could land on either side.
+// This tiny margin makes the limit inclusive (the tolerance means "at most 0.01 s").
+const EPSILON = 1e-9;
+
+/** One note the player has to hit, before it gets an id and a keyboard key. */
+export interface MelodyGroup {
+  startTime: number; // seconds, earliest start among the selected sounds
+  pitchClass: number; // integer 0-11 (0 = C)
+  sounds: MidiSound[]; // original notes with this pitch class, lowest pitch first
+}
+
+/**
+ * Turn simultaneous notes into melody groups.
+ * - Note Grouping: notes that start together and share a pitch class become one group with several sounds.
+ * - Highest Note Selection: when pitch classes differ, the pitch class of the highest note is kept.
+ * - The other notes are not lost: they come back as background notes.
+ */
+export function groupNotes(notes: RawNote[]): { groups: MelodyGroup[]; background: RawNote[] } {
+  const sorted = [...notes].sort((a, b) => a.startTime - b.startTime);
+  const groups: MelodyGroup[] = [];
+  const background: RawNote[] = [];
+
+  let start = 0;
+  while (start < sorted.length) {
+    const first = sorted[start];
+    // The distance is measured from the FIRST note of the group, so a run of close notes
+    // cannot chain together into one big group.
+    let end = start + 1;
+    while (end < sorted.length && sorted[end].startTime - first.startTime <= GROUPING_TOLERANCE + EPSILON) {
+      end += 1;
+    }
+
+    const chunk = sorted.slice(start, end);
+    const highest = chunk.reduce((a, b) => (b.pitch > a.pitch ? b : a));
+    const pitchClass = highest.pitch % 12;
+    const selected = chunk.filter((n) => n.pitch % 12 === pitchClass);
+
+    groups.push({
+      startTime: Math.min(...selected.map((n) => n.startTime)),
+      pitchClass,
+      sounds: selected
+        .sort((a, b) => a.pitch - b.pitch)
+        .map((n) => ({ pitch: n.pitch, duration: n.duration, velocity: n.velocity })),
+    });
+    background.push(...chunk.filter((n) => n.pitch % 12 !== pitchClass));
+    start = end;
+  }
+
+  return { groups, background };
 }
