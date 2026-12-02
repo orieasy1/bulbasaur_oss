@@ -17,7 +17,9 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 | Key mapping | #10 | `readKeyDown` | `{ code: string; repeat: boolean }` | `number \| null` | In PR #36 |
 | Context-aware octave | I-32 | `getOutputPitch` | `inputPitchClass: number, targetPitch: number` | `number` (MIDI pitch 0-127) | Proposed (design doc 5.5) |
 | MIDI conversion | #8 | `convertMidi` | `data: ArrayBuffer, melodyTrack: number` | `Result<Song>` | Proposed |
-| Judgment | #11 | `judge` | `note: GameNote, inputPitchClass: number, inputTime: number` | `JudgmentResult` | Proposed |
+| Judgment | #11 | `judgeTiming` | `inputTime: number, noteTime: number` | `Judgment` | Agreed (proposed by pkyeon) |
+| Judgment | #11 | `judgeKey` | `notes: GameNote[], states: NoteState[], pitchClass: number, inputTime: number` | `{ noteId: number; judgment: Judgment } \| null` | Agreed (proposed by pkyeon) |
+| Judgment | #11 | `collectMissed` | `notes: GameNote[], states: NoteState[], gameTime: number` | `number[]` (note ids) | Agreed (proposed by pkyeon) |
 | Score and combo | #12 | `applyJudgment` | `state: PlayState, type: Judgment` | `PlayState` | Proposed |
 | Game result | #13 | `buildResult` | `state: PlayState, outcome: 'complete' \| 'fail'` | `GameResult` | Proposed |
 | Settings storage | #15 | `loadSettings` / `saveSettings` | none / `Settings` | `Settings` / `Result<void>` | Proposed |
