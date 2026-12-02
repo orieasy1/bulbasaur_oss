@@ -1,0 +1,52 @@
+/**
+ * Screen navigation rules (#14, design doc 16).
+ * Pure functions only, so the rules can be tested without a browser.
+ */
+
+export type ScreenId = string; // 'title', 'songSelect', 'play', 'result', ...
+
+export interface NavState {
+  screen: ScreenId;
+  songId: string | null; // the song being played, kept for RETRY
+}
+
+export interface NavEvent {
+  type: string; // e.g. 'START', 'PLAY_SONG'
+  songId?: string; // needed when choosing a song
+}
+
+export interface NavRule {
+  from: ScreenId;
+  event: string;
+  to: ScreenId;
+}
+
+/** MVP flow: title → song select → play → result. Phase 02 screens add their own rules. */
+export const MVP_RULES: readonly NavRule[] = [
+  { from: 'title', event: 'START', to: 'songSelect' },
+  { from: 'songSelect', event: 'PLAY_SONG', to: 'play' },
+  { from: 'play', event: 'FINISH', to: 'result' }, // song ends or fails
+  { from: 'result', event: 'TITLE', to: 'title' },
+  { from: 'result', event: 'SONG_SELECT', to: 'songSelect' },
+  { from: 'result', event: 'RETRY', to: 'play' },
+];
+
+export const INITIAL_STATE: NavState = { screen: 'title', songId: null };
+
+/**
+ * Returns the next state, or null if the move is not allowed.
+ * The song is kept unless the event chooses a new one, so RETRY plays the same song.
+ */
+export function navigate(
+  state: NavState,
+  event: NavEvent,
+  rules: readonly NavRule[] = MVP_RULES,
+): NavState | null {
+  const rule = rules.find((r) => r.from === state.screen && r.event === event.type);
+  if (!rule) return null;
+
+  const songId = event.songId ?? state.songId;
+  if (rule.to === 'play' && !songId) return null; // cannot play without a song
+
+  return { screen: rule.to, songId };
+}
