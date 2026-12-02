@@ -7,7 +7,19 @@
 <body>
   <h1>Piano sound experiment</h1>
   <button id="start">Click to enable audio</button>
-  <p>Keys: A W S E D H U J I K O L (hold Shift for one octave higher)</p>
+  <p>Keys: A W S E D H U J I K O L (12 pitch classes, no octave key)</p>
+
+  <p>
+    Target note:
+    <select id="target">
+      <option value="none">None (no target note)</option>
+      <option value="48">C3 (48)</option>
+      <option value="60">C4 (60)</option>
+      <option value="72" selected>C5 (72)</option>
+      <option value="79">G5 (79)</option>
+      <option value="88">E6 (88)</option>
+    </select>
+  </p>
 
   <p>
     Volume:
@@ -19,12 +31,39 @@
   <p id="log">Waiting...</p>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <script>
+    // key -> pitch class (0-11). The octave is decided by the app, not by the key.
     const keyMap = {
-      KeyA: 60, KeyW: 61, KeyS: 62, KeyE: 63, KeyD: 64, KeyH: 65,
-      KeyU: 66, KeyJ: 67, KeyI: 68, KeyK: 69, KeyO: 70, KeyL: 71
+      KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyH: 5,
+      KeyU: 6, KeyJ: 7, KeyI: 8, KeyK: 9, KeyO: 10, KeyL: 11
     };
+    const DEFAULT_OCTAVE = 4;
     const synth = new Tone.PolySynth(Tone.Synth).toDestination();
     let ready = false;
+    let lastOctave = null; // octave of the last played note
+
+    // Same rule as design doc section 5.5
+    function getOutputPitch(inputPitchClass, targetPitch) {
+      const octave = Math.floor(targetPitch / 12) - 1;
+      let pitch = 12 * (octave + 1) + inputPitchClass;
+      if (pitch > 127) pitch -= 12;
+      if (pitch < 0) pitch += 12;
+      return pitch;
+    }
+
+    // Returns { midi, correct, reason }
+    function resolvePitch(pitchClass) {
+      const value = document.getElementById('target').value;
+      if (value === 'none') {
+        const octave = lastOctave === null ? DEFAULT_OCTAVE : lastOctave;
+        const midi = getOutputPitch(pitchClass, 12 * (octave + 1));
+        return { midi, correct: false, reason: `no target, octave ${octave}` };
+      }
+      const target = Number(value);
+      if (target % 12 === pitchClass) {
+        return { midi: target, correct: true, reason: 'pitch class matches, original pitch' };
+      }
+      return { midi: getOutputPitch(pitchClass, target), correct: false, reason: 'wrong key, target octave' };
+    }
 
     // 0-100 slider -> dB. 0 = mute, 100 = 0 dB, in between = -40..0 dB
     function applyVolume(v) {
@@ -46,14 +85,17 @@
 
     window.addEventListener('keydown', (e) => {
       if (!ready || e.repeat) return;
-      const base = keyMap[e.code];
-      if (base === undefined) return;
-      const midi = base + (e.shiftKey ? 12 : 0);
+      const pitchClass = keyMap[e.code];
+      if (pitchClass === undefined) return;
+      const { midi, correct, reason } = resolvePitch(pitchClass);
+      lastOctave = Math.floor(midi / 12) - 1;
       const t0 = performance.now();
       synth.triggerAttackRelease(Tone.Frequency(midi, 'midi'), '8n');
       const ms = (performance.now() - t0).toFixed(2);
       document.getElementById('log').textContent =
-        `key ${e.code} ${e.shiftKey ? '+ Shift ' : ''}-> MIDI ${midi} (${Tone.Frequency(midi, 'midi').toNote()}), call took ${ms} ms, baseLatency ${(Tone.getContext().baseLatency*1000).toFixed(1)} ms`;
+        `key ${e.code} -> MIDI ${midi} (${Tone.Frequency(midi, 'midi').toNote()}), ` +
+        `${correct ? 'correct' : 'incorrect'} (${reason}), call took ${ms} ms, ` +
+        `baseLatency ${(Tone.getContext().baseLatency * 1000).toFixed(1)} ms`;
     });
   </script>
 </body>

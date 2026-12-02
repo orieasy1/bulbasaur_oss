@@ -3,11 +3,12 @@
 Record important decisions here: scope changes, technology choices, interface agreements, and reviews that changed the result. Newest entries go at the top.
 
 | Date | Decision | Related issue / PR | Notes |
+|---|---|---|---|
+| 2026-12-01 | Updated the sound experiment page: removed Shift octave, applied Context-aware Octave (design doc, section 5) | #6 | Pending team review |
 | 2026-11-30 | Set initial upload limits: 5 MB file size, 10-minute song length | I-08 | Adjust after testing real MIDI files |
 | 2026-11-30 | Defined the shared game data model (GameNote with grouped sounds, NoteState, Song, Result-style errors) | I-06 | Pending team approval in PR |
 | 2026-11-30 | Adopted MIDI conversion rules: track selection, note grouping, highest-note chord reduction, tap notes only | I-04 | See "MIDI Conversion and Game Data Model" |
 | 2026-11-30 | Removed Shift octave switching; adopted Pitch Class Mapping (12 keys, original pitch preserved, no 2-octave limit) | I-04 | Scope change from the functional specification |
-|---|---|---|---|
 | 2026-11-30 | Proposed Tone.PolySynth for the MVP and Tone.Sampler with Salamander piano samples as a later upgrade | #6 | Pending team confirmation of perceived delay |
 | 2026-11-27 | Proposed TypeScript and Vite as the initial technology stack | #ISSUE_NUMBER | Pending team approval |
 | 2026-11-19 | Adopted collaboration rules (CONTRIBUTING.md) and repository setup | - | Initial setup |
@@ -126,7 +127,9 @@ KeyFall needs to play a piano-like sound when a key is pressed. MIDI files conta
 
 ### Speed Change and Accompaniment
 
-Background accompaniment is not needed for the MVP. The melody track is not played automatically, and a speed change only rescales note start times and durations, so pitch does not change. This is a design-based conclusion and has not been tested.
+Background accompaniment is not part of the MVP (default songs are playable with the melody only). It is planned for the MIDI upload phase (design doc, section 19). When added, it uses the same Game Clock and the same speed ratio as game notes. Drum tracks are excluded because Tone.PolySynth cannot reproduce them.
+
+The melody track is not played automatically, and a speed change only rescales note start times and durations, so pitch does not change. This is a design-based conclusion and has not been tested.
 
 ### Volume Control
 
@@ -143,13 +146,17 @@ Sources: github.com/Tonejs/Tone.js, github.com/sfzinstruments/SalamanderGrandPia
 
 If the sampler is adopted, both licenses apply, and both must be listed in README (Third-Party Materials) and on the Credits screen.
 
-Not verified: the license and modification status of the Salamander subset hosted at `tonejs.github.io/audio/salamander/`, and the actual sample size and load time.
+Verified: the original Salamander Grand Piano v3 (Alexander Holm) is CC BY 3.0 (github.com/sfzinstruments/SalamanderGrandPiano).
+
+Decision: if Tone.Sampler is adopted, use the original files, not the Tone.js-hosted subset, whose license notice could not be confirmed. Note any changes (e.g., trimming, mp3 conversion) in the credits.
+
+Not measured: sample size and load time (to be measured in I-24).
 
 ### Verification
 
-- Experimental page: `piano-test.html` (Tone.PolySynth, volume slider, Shift = one octave higher).
-- Author: sound plays on key press and the volume slider changes the volume while playing. Browser and audio device: Edge, speakers. Perceived delay: immediate
-- Tone.Sampler was not tested.
+- Experimental page: `piano-test.html` (Tone.PolySynth, volume slider, target note selector with Context-aware Octave; Shift is no longer used).
+- Author: Kim Minseo. Browser and audio device: Edge, computer speakers. Perceived delay: almost none
+- Checked cases: target C5 + A -> MIDI 72 (C5); target C5 + S -> MIDI 74 (D5); target C3 + A -> MIDI 48 (C3); target None after playing a C3 note, press A -> MIDI 48 (C3)
 - To run: `npm ci`, `npm run dev`, then open `http://localhost:5173/piano-test.html`.
 
 **Status:** Accepted
