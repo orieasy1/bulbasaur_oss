@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { groupNotes, readTrackNotes, trimOverlaps } from '../src/core/midiConvert';
+import { convertMidi, groupNotes, readTrackNotes, trimOverlaps } from '../src/core/midiConvert';
 import type { MelodyGroup, RawNote } from '../src/core/midiConvert';
 
 // Read a test MIDI file as an ArrayBuffer (a Buffer can share a larger memory pool, so slice it)
@@ -196,5 +196,84 @@ describe('trimOverlaps', () => {
 
   it('returns an empty list for an empty list', () => {
     expect(trimOverlaps([])).toEqual([]);
+  });
+});
+
+// Convert a test file and fail the test with the reason if the conversion fails
+function convertFile(name: string, track = 0) {
+  const result = convertMidi(loadMidi(name), track);
+  if (!result.ok) throw new Error(result.reason);
+  return result.value;
+}
+
+describe('convertMidi', () => {
+  it('gives the expected notes, pitch classes, keys, and start times for a simple melody', () => {
+    const { notes, backgroundNotes } = convertFile('basic-melody.mid');
+    expect(notes.map((n) => n.id)).toEqual([1, 2, 3, 4, 5]);
+    expect(notes.map((n) => n.pitchClass)).toEqual([0, 2, 4, 5, 7]);
+    expect(notes.map((n) => n.key)).toEqual(['KeyA', 'KeyS', 'KeyD', 'KeyH', 'KeyJ']);
+    expect(notes.map((n) => n.startTime)).toEqual([0, 0.5, 1, 1.5, 2]);
+    expect(backgroundNotes).toEqual([]);
+  });
+
+  it('includes only the notes of the given track', () => {
+    expect(convertFile('two-tracks.mid', 0).notes.map((n) => n.pitchClass)).toEqual([0, 4, 7]);
+    expect(convertFile('two-tracks.mid', 1).notes.map((n) => n.pitchClass)).toEqual([9, 2]);
+  });
+
+  it('turns C3, C4, C5 starting together into one note with three sounds', () => {
+    const { notes } = convertFile('same-pitch-class.mid');
+    expect(notes).toHaveLength(2);
+    expect(notes[0].sounds.map((s) => s.pitch)).toEqual([48, 60, 72]);
+    expect(notes[0].key).toBe('KeyA');
+  });
+
+  it('keeps G4 from a C4 E4 G4 chord and returns C4 and E4 as background notes', () => {
+    const { notes, backgroundNotes } = convertFile('chord-highest-note.mid');
+    expect(notes[0].pitchClass).toBe(7);
+    expect(notes[0].key).toBe('KeyJ');
+    expect(notes[0].sounds.map((s) => s.pitch)).toEqual([67]);
+    expect(backgroundNotes.map((n) => n.pitch)).toEqual([60, 64]);
+  });
+
+  it('keeps notes that start farther apart than the tolerance separate', () => {
+    const { notes } = convertFile('grouping-tolerance.mid');
+    expect(notes.map((n) => n.sounds.length)).toEqual([2, 2, 1, 1, 1, 1]);
+  });
+
+  it('cuts overlapping notes', () => {
+    const { notes } = convertFile('overlap.mid');
+    expect(notes.map((n) => n.sounds[0].duration)).toEqual([0.5, 0.5, 0.5]);
+  });
+
+  it('gives correct start times for a MIDI file with tempo changes', () => {
+    const { notes } = convertFile('tempo-change.mid');
+    expect(notes.map((n) => n.startTime)).toEqual([0, 0.5, 1, 1.5, 2, 3, 4, 5]);
+  });
+
+  it('returns sorted notes, ids 1..n, and no overlaps for every test file', () => {
+    const files = [
+      'basic-melody.mid',
+      'two-tracks.mid',
+      'same-pitch-class.mid',
+      'chord-highest-note.mid',
+      'grouping-tolerance.mid',
+      'overlap.mid',
+      'tempo-change.mid',
+    ];
+    files.forEach((name) => {
+      const { notes } = convertFile(name);
+      expect(notes.map((n) => n.id)).toEqual(notes.map((_, i) => i + 1));
+      notes.forEach((n, i) => {
+        if (i > 0) expect(n.startTime).toBeGreaterThanOrEqual(notes[i - 1].startTime);
+      });
+      expectNoOverlap(notes);
+    });
+  });
+
+  it('fails instead of throwing for a missing track or a file that is not MIDI', () => {
+    expect(convertMidi(loadMidi('basic-melody.mid'), 5).ok).toBe(false);
+    const notMidi = new TextEncoder().encode('this is not a midi file').buffer as ArrayBuffer;
+    expect(convertMidi(notMidi, 0).ok).toBe(false);
   });
 });

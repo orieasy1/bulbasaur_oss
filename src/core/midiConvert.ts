@@ -1,5 +1,6 @@
 import { Midi } from '@tonejs/midi';
-import type { MidiSound, Result } from '../types/game';
+import type { BackgroundNote, GameNote, MidiSound, Result } from '../types/game';
+import { pitchClassToCode } from './keyMapping';
 
 /** One note exactly as it is written in the MIDI file, before any grouping. */
 export interface RawNote {
@@ -102,4 +103,30 @@ export function trimOverlaps(groups: MelodyGroup[]): MelodyGroup[] {
       sounds: group.sounds.map((sound) => ({ ...sound, duration: Math.min(sound.duration, room) })),
     };
   });
+}
+
+/** What the conversion returns: the notes the player must hit, and the notes that only play as background. */
+export interface NoteChart {
+  notes: GameNote[]; // sorted by start time, ids start at 1
+  backgroundNotes: BackgroundNote[]; // chord tones that were not selected
+}
+
+/**
+ * Convert one track of a MIDI file into a note chart.
+ * Steps: read the notes -> group simultaneous notes -> cut overlaps -> add id and key.
+ */
+export function convertMidi(data: ArrayBuffer, melodyTrack: number): Result<NoteChart> {
+  const read = readTrackNotes(data, melodyTrack);
+  if (!read.ok) return read;
+
+  const { groups, background } = groupNotes(read.value);
+  const trimmed = trimOverlaps(groups);
+
+  const notes: GameNote[] = [];
+  for (const [index, group] of trimmed.entries()) {
+    const key = pitchClassToCode(group.pitchClass);
+    if (key === null) return { ok: false, reason: `No keyboard key for pitch class ${group.pitchClass}` };
+    notes.push({ id: index + 1, pitchClass: group.pitchClass, key, startTime: group.startTime, sounds: group.sounds });
+  }
+  return { ok: true, value: { notes, backgroundNotes: background } };
 }
