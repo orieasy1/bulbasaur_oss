@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeToPitchClass, readKeyDown } from '../src/core/keyMapping';
+import { codeToPitchClass, pitchClassToCode, readKeyDown } from '../src/core/keyMapping';
 
 describe('codeToPitchClass', () => {
   it.each([
@@ -21,5 +21,25 @@ describe('readKeyDown', () => {
 
   it('ignores key repeat while a key is held', () => {
     expect(readKeyDown({ code: 'KeyJ', repeat: true })).toBeNull();
+  });
+});
+
+
+describe('pitchClassToCode', () => {
+  it('gives the key for each pitch class', () => {
+    const keys = Array.from({ length: 12 }, (_, pitchClass) => pitchClassToCode(pitchClass));
+    expect(keys).toEqual(['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyH', 'KeyU', 'KeyJ', 'KeyI', 'KeyK', 'KeyO', 'KeyL']);
+  });
+
+  it('is the reverse of codeToPitchClass', () => {
+    for (let pitchClass = 0; pitchClass < 12; pitchClass += 1) {
+      const code = pitchClassToCode(pitchClass);
+      expect(code).not.toBeNull();
+      expect(codeToPitchClass(code as string)).toBe(pitchClass);
+    }
+  });
+
+  it.each([-1, 12, 1.5])('returns null for %s', (pitchClass) => {
+    expect(pitchClassToCode(pitchClass)).toBeNull();
   });
 });
