@@ -2,9 +2,11 @@ import './style.css';
 
 import { createScreenManager } from './ui/screenManager';
 
+import { createTitleScreen } from './ui/titleScreen';
+
 /**
  * Empty screens for the MVP flow (#14).
- * #19 (title), #20 (song select), #23–#26 (play), and #28 (result) replace them with real screens.
+ #20 (song select), #23–#26 (play), and #28 (result) replace them with real screens.
  */
 function placeholder(title: string, buttons: [label: string, onClick: () => void][]): HTMLElement {
   const screen = document.createElement('section');
@@ -25,7 +27,7 @@ const root = document.querySelector<HTMLDivElement>('#app');
 if (root) {
   const app = createScreenManager(root);
 
-  app.register('title', ({ go }) => placeholder('TITLE', [['START', () => go({ type: 'START' })]]));
+  app.register('title', ({ go }) => createTitleScreen({ onStart: () => go({ type: 'START' }) }));
 
   app.register('songSelect', ({ go }) =>
     placeholder('SONG SELECT', [

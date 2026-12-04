@@ -1,0 +1,91 @@
+/* Title screen (#19). Layout and sizes only; colors, fonts, and frames come from theme.css. */
+
+.kf-title-screen {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  padding: 40px 0 116px; /* bottom: height of the banner */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 130px;
+  overflow: hidden;
+}
+
+.kf-title-screen__logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+}
+
+/* The design uses smaller text in the tag and a bigger KEYFALL than the shared styles */
+.kf-title-screen .kf-tag {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.kf-title-screen .kf-title {
+  font-size: 84px;
+  line-height: 1.1;
+}
+
+.kf-title-screen__menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.kf-title-screen__menu .kf-button {
+  box-sizing: border-box;
+  width: 292px; /* 300px with the 4px frame on each side */
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-title-screen__menu .kf-button--primary {
+  height: 56px;
+  font-size: 22px;
+  letter-spacing: 0.15em;
+}
+
+.kf-title-screen__menu .kf-button--secondary {
+  height: 48px;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+
+.kf-title-screen__banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 116px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--kf-pink);
+  color: var(--kf-white);
+}
+
+/* src/style.css gives every <p> a gray color, so the banner text sets its own */
+.kf-title-screen__press-start,
+.kf-title-screen__copyright {
+  margin: 0;
+  color: var(--kf-white);
+}
+
+.kf-title-screen__press-start {
+  font-size: 20px;
+}
+
+.kf-title-screen__copyright {
+  font-size: 10px;
+}
