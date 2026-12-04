@@ -3,9 +3,21 @@ import { isNoteVisible, noteDuration, noteLane, notePosition } from '../src/core
 
 describe('falling notes', () => {
   it('places the leading edge on the line at the scheduled time', () => {
-    expect(notePosition(2, 0.5, 2, 400, 100)).toEqual({ top: 350, bottom: 400 });
+    expect(notePosition(2, 0.5, 2, 400, 100)).toEqual({ top: 353, bottom: 400 });
     expect(notePosition(2, 0.5, 1, 400, 100).bottom).toBe(300);
     expect(notePosition(2, 0.5, 3, 400, 100).bottom).toBe(500);
+  });
+
+  it('leaves a three-pixel gap between consecutive notes in the same lane', () => {
+    const first = notePosition(2, 0.5, 2, 400, 100);
+    const next = notePosition(2.5, 0.5, 2, 400, 100);
+    expect(first.top - next.bottom).toBe(3);
+  });
+
+  it('keeps very short notes visible without moving the leading edge', () => {
+    const { top, bottom } = notePosition(2, 0.001, 2, 400, 100);
+    expect(bottom).toBe(400);
+    expect(bottom - top).toBe(2);
   });
 
   it('places white notes at lane centers and black notes on boundaries', () => {

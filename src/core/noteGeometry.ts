@@ -1,6 +1,8 @@
 import type { GameNote, NoteState } from '../types/game';
 
 export const WHITE_LANE_COUNT = 7;
+const NOTE_GAP_PX = 3;
+const MIN_NOTE_HEIGHT_PX = 2;
 const LANE_CENTERS = [0.5, 1, 1.5, 2, 2.5, 3.5, 4, 4.5, 5, 5.5, 6, 6.5];
 
 /** Horizontal geometry in white-key widths. Black notes sit between white-key centers. */
@@ -13,7 +15,8 @@ export function noteLane(pitchClass: number) {
 /** The leading (bottom) edge reaches the judgment line at the note start time. */
 export function notePosition(start: number, duration: number, now: number, lineY: number, pixelsPerSecond: number) {
   const bottom = lineY + (now - start) * pixelsPerSecond;
-  return { top: bottom - duration * pixelsPerSecond, bottom };
+  const height = Math.max(MIN_NOTE_HEIGHT_PX, duration * pixelsPerSecond - NOTE_GAP_PX);
+  return { top: bottom - height, bottom };
 }
 
 export function isNoteVisible(
