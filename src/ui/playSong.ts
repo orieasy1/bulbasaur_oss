@@ -7,6 +7,8 @@ const DEFAULT_SONGS = new Map([
   ['twinkle', { title: 'Twinkle Twinkle Little Star', file: 'twinkle-twinkle-little-star.mid' }],
   ['jingle-bells', { title: 'Jingle Bells', file: 'jingle-bells.mid' }],
   ['ode-to-joy', { title: 'Ode to Joy', file: 'ode-to-joy.mid' }],
+  ['minuet-in-g', { title: 'Minuet in G major', file: 'minuet-in-g.mid' }],
+  ['greensleeves', { title: 'Greensleeves', file: 'greensleeves.mid' }],
 ]);
 
 export async function loadPlaySong(id: string, signal: AbortSignal): Promise<Result<{ song: Song; states: NoteState[] }>> {

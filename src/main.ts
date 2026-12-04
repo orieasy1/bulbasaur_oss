@@ -48,6 +48,8 @@ if (root) {
       ['PLAY TWINKLE TWINKLE', () => go({ type: 'PLAY_SONG', songId: 'twinkle' })],
       ['PLAY JINGLE BELLS', () => go({ type: 'PLAY_SONG', songId: 'jingle-bells' })],
       ['PLAY ODE TO JOY', () => go({ type: 'PLAY_SONG', songId: 'ode-to-joy' })],
+      ['PLAY MINUET IN G MAJOR', () => go({ type: 'PLAY_SONG', songId: 'minuet-in-g' })],
+      ['PLAY GREENSLEEVES', () => go({ type: 'PLAY_SONG', songId: 'greensleeves' })],
     ]),
   );
 

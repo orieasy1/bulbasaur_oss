@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { convertMidi } from '../src/core/midiConvert';
+import { loadPlaySong } from '../src/ui/playSong';
 
 const songs = [
   { file: 'twinkle-twinkle-little-star.mid', notes: 84 },
@@ -20,5 +21,26 @@ describe('default songs', () => {
       expect(result.value.notes).toHaveLength(song.notes);
       expect(result.value.backgroundNotes).toHaveLength(0);
     });
+  }
+});
+
+it.each([
+  ['minuet-in-g', 'Minuet in G major', 127],
+  ['greensleeves', 'Greensleeves', 72],
+] as const)('loads %s through the play song loader', async (id, title, noteCount) => {
+  const file = `${id}.mid`;
+  const bytes = Uint8Array.from(readFileSync(`public/resources/songs/${file}`));
+  const fetchSong = vi.fn().mockResolvedValue(new Response(bytes));
+  vi.stubGlobal('fetch', fetchSong);
+  try {
+    const signal = new AbortController().signal;
+    const result = await loadPlaySong(id, signal);
+    expect(fetchSong).toHaveBeenCalledExactlyOnceWith(`${import.meta.env.BASE_URL}resources/songs/${file}`, { signal });
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.value.song).toMatchObject({ id, title, source: 'default' });
+    expect(result.value.song.notes).toHaveLength(noteCount);
+    expect(result.value.states).toHaveLength(noteCount);
+  } finally {
+    vi.unstubAllGlobals();
   }
 });
