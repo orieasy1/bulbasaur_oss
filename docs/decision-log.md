@@ -214,3 +214,11 @@ The original functional specification used 12 keys plus Shift to raise one octav
 - Threshold values for chord complexity and note density in upload validation.
 
 **Status:** Proposed
+
+
+## Falling Notes and Song Clock (#23)
+
+- Seven white-key lanes span the canvas. Narrow pink blocks for black keys are centered on the corresponding boundaries.
+- One song clock reads monotonic seconds from `performance.now() / 1000`. Tests inject a time source. Each frame derives note positions from song time, including after a background tab resumes. The clock provides one completion signal.
+- The clock starts at -2 seconds to give the first note a full approach. A block's leading edge reaches the yellow line at its start time. Its visible length uses the longest sound in the group. Judgment still uses the note start time.
+- The built-in song loader uses the assigned melody track and creates fresh note states on each play. Until #48 is available, development mode can use `tests/test-midi/basic-melody.mid` when a built-in MIDI is missing.
