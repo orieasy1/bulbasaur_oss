@@ -5,6 +5,7 @@ import { createScreenManager } from './ui/screenManager';
 
 import { createTitleScreen } from './ui/titleScreen';
 import { createPlayScreen } from './ui/playScreen';
+import { DEFAULT_SONGS } from './ui/playSong';
 
 /**
  * Empty screens for the MVP flow (#14).
@@ -44,13 +45,10 @@ if (root) {
   });
 
   app.register('songSelect', ({ go }) =>
-    placeholder('SONG SELECT', [
-      ['PLAY TWINKLE TWINKLE', () => go({ type: 'PLAY_SONG', songId: 'twinkle' })],
-      ['PLAY JINGLE BELLS', () => go({ type: 'PLAY_SONG', songId: 'jingle-bells' })],
-      ['PLAY ODE TO JOY', () => go({ type: 'PLAY_SONG', songId: 'ode-to-joy' })],
-      ['PLAY MINUET IN G MAJOR', () => go({ type: 'PLAY_SONG', songId: 'minuet-in-g' })],
-      ['PLAY GREENSLEEVES', () => go({ type: 'PLAY_SONG', songId: 'greensleeves' })],
-    ]),
+    placeholder('SONG SELECT', Array.from(DEFAULT_SONGS, ([songId, { title }]) => [
+      `PLAY ${title.toUpperCase()}`,
+      () => go({ type: 'PLAY_SONG', songId }),
+    ])),
   );
 
   app.register('play', ({ state, go }) =>
