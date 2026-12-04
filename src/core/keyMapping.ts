@@ -33,3 +33,9 @@ export function readKeyDown(event: KeyDownInput): number | null {
   if (event.repeat) return null; // OS auto-repeat while the key is held (design doc 7.3)
   return codeToPitchClass(event.code);
 }
+
+/** The reverse of codeToPitchClass: the key to press for a pitch class (0-11), or null if there is none */
+export function pitchClassToCode(pitchClass: number): string | null {
+  const entry = Object.entries(CODE_TO_PITCH_CLASS).find(([, value]) => value === pitchClass);
+  return entry === undefined ? null : entry[0];
+}

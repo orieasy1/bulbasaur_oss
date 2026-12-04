@@ -15,8 +15,9 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 |---|---|---|---|---|---|
 | Key mapping | #10 | `codeToPitchClass` | `code: string` | `number \| null` | In PR #36 |
 | Key mapping | #10 | `readKeyDown` | `{ code: string; repeat: boolean }` | `number \| null` | In PR #36 |
-| Context-aware octave | I-32 | `getOutputPitch` | `inputPitchClass: number, targetPitch: number` | `number` (MIDI pitch 0-127) | Proposed (design doc 5.5) |
-| MIDI conversion | #8 | `convertMidi` | `data: ArrayBuffer, melodyTrack: number` | `Result<Song>` | Proposed |
+| Key mapping | #10 | `pitchClassToCode` | `pitchClass: number` | `string \| null` | In PR (#8) |
+| Context-aware octave | #42 | `getOutputPitch` | `inputPitchClass: number, target: GameNote \| null, lastTarget: GameNote \| null` | `number` (MIDI pitch 0-127) | In PR (#42) |
+| MIDI conversion | #8 | `convertMidi` | `data: ArrayBuffer, melodyTrack: number` | `Result<NoteChart>` (`NoteChart` = `{ notes: GameNote[]; backgroundNotes: BackgroundNote[] }`) | In PR (#8) |
 | Judgment | #11 | `judgeTiming` | `inputTime: number, noteTime: number` | `Judgment` | Agreed (proposed by pkyeon) |
 | Judgment | #11 | `judgeKey` | `notes: GameNote[], states: NoteState[], pitchClass: number, inputTime: number` | `{ noteId: number; judgment: Judgment } \| null` | Agreed (proposed by pkyeon) |
 | Judgment | #11 | `collectMissed` | `notes: GameNote[], states: NoteState[], gameTime: number` | `number[]` (note ids) | Agreed (proposed by pkyeon) |
@@ -30,4 +31,4 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 
 - Fail condition: `PlayState.lives` starts at 8 and the song fails when it reaches 0 (the 8th miss), matching the 8-life UI.
 - Accuracy formula: defined in the result issue (I-12, #13). `GameResult.accuracy` only holds the value.
-- `BackgroundNote`: defined in the background playback issue (I-36), not in this document.
+- `BackgroundNote`: added to `src/types/game.ts` by #8, because the MIDI conversion returns it. Playing it is the job of the background playback issue (I-36).

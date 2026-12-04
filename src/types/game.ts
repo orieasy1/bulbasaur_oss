@@ -19,6 +19,14 @@ export interface GameNote {
   sounds: MidiSound[]; // at least one
 }
 
+/** A chord tone that is not played by the player; the game plays it as background audio. */
+export interface BackgroundNote {
+  pitch: number; // MIDI pitch, integer 0-127
+  startTime: number; // seconds at 1x speed
+  duration: number; // seconds, > 0
+  velocity: number; // 0-1
+}
+
 export interface TrackInfo {
   index: number; // track number in the MIDI file
   name: string;

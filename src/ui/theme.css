@@ -1,0 +1,300 @@
+/* Shared KeyFall styles (#18). Values are taken from design pages 1–6. */
+
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('/fonts/PressStart2P-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root {
+  --kf-bg: #000000;
+  --kf-white: #ffffff;
+  --kf-green: #2bff5a; /* primary buttons, Perfect, success */
+  --kf-pink: #ff2d95; /* button shadow, Miss, errors */
+  --kf-yellow: #ffe500; /* judgment line */
+  --kf-gray: #3a3a3a; /* empty segments, disabled border */
+  --kf-dim: #8a8a8a; /* disabled text */
+  --kf-font: 'Press Start 2P', ui-monospace, monospace; /* titles, buttons, labels */
+  --kf-font-body: var(--kf-font); /* sentences; replace if the design uses a second font */
+  --kf-border: 4px;
+}
+
+/*
+ * Pixel-notched frame (#18).
+ * The border is drawn with four box-shadows, one per side, so the four corner
+ * pixels stay empty. The drop shadow uses four more shadows offset by 8px,
+ * so it also has notched corners. Set --kf-edge / --kf-drop to change colors.
+ */
+.kf-button,
+.kf-panel {
+  --kf-edge: var(--kf-white);
+  --kf-edges:
+    0 -4px 0 0 var(--kf-edge),
+    0 4px 0 0 var(--kf-edge),
+    -4px 0 0 0 var(--kf-edge),
+    4px 0 0 0 var(--kf-edge);
+  --kf-drops:
+    8px 4px 0 0 var(--kf-drop),
+    8px 12px 0 0 var(--kf-drop),
+    4px 8px 0 0 var(--kf-drop),
+    12px 8px 0 0 var(--kf-drop);
+  border: none;
+  margin: var(--kf-border);
+  box-shadow: var(--kf-edges);
+}
+
+.kf {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--kf-bg);
+  color: var(--kf-white);
+  font-family: var(--kf-font);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Sentences */
+.kf-text {
+  margin: 0;
+  font-family: var(--kf-font-body);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+/* Small secondary text such as a file name */
+.kf-caption {
+  font-family: ui-monospace, monospace;
+  font-size: 14px;
+  color: #cfcfcf;
+}
+
+/* Star background: small dots in white, green, and pink */
+.kf-stars {
+  background-color: var(--kf-bg);
+  background-image:
+    radial-gradient(circle at 40px 60px, var(--kf-white) 2px, transparent 2.5px),
+    radial-gradient(circle at 210px 30px, var(--kf-white) 1.5px, transparent 2px),
+    radial-gradient(circle at 120px 190px, var(--kf-green) 1.5px, transparent 2px),
+    radial-gradient(circle at 280px 140px, var(--kf-pink) 1.5px, transparent 2px),
+    radial-gradient(circle at 250px 230px, var(--kf-white) 1px, transparent 1.5px);
+  background-size: 320px 260px;
+}
+
+/* Big titles with an offset shadow, e.g. KEYFALL, COMPLETE, FAIL, PAUSE */
+.kf-title {
+  margin: 0;
+  font-size: 48px;
+  line-height: 1.2;
+  color: var(--kf-white);
+  text-shadow: 6px 6px 0 var(--kf-green);
+}
+
+.kf-title--plain {
+  text-shadow: none;
+}
+
+.kf-title--success {
+  color: var(--kf-green);
+  text-shadow: 6px 6px 0 var(--kf-pink);
+}
+
+.kf-title--fail {
+  color: var(--kf-pink);
+  text-shadow: 6px 6px 0 var(--kf-white);
+}
+
+/* Buttons */
+.kf-button {
+  font-family: var(--kf-font);
+  font-size: 14px;
+  letter-spacing: 2px;
+  padding: 18px 32px;
+  cursor: pointer;
+  transition: transform 60ms;
+}
+
+.kf-button--primary {
+  --kf-drop: var(--kf-pink);
+  background: var(--kf-green);
+  color: var(--kf-bg);
+  box-shadow: var(--kf-edges), var(--kf-drops);
+}
+
+.kf-button--danger {
+  --kf-drop: var(--kf-green);
+  background: var(--kf-pink);
+  color: var(--kf-bg);
+  box-shadow: var(--kf-edges), var(--kf-drops);
+}
+
+.kf-button--secondary {
+  background: var(--kf-bg);
+  color: var(--kf-white);
+}
+
+.kf-button--primary:hover,
+.kf-button--danger:hover {
+  transform: translate(-2px, -2px);
+}
+
+/* Pressed: the button moves onto its shadow */
+.kf-button--primary:active,
+.kf-button--danger:active {
+  transform: translate(8px, 8px);
+  box-shadow: var(--kf-edges);
+}
+
+.kf-button--secondary:hover {
+  background: var(--kf-white);
+  color: var(--kf-bg);
+}
+
+.kf-button:disabled {
+  --kf-edge: var(--kf-gray);
+  background: var(--kf-bg);
+  color: var(--kf-dim);
+  box-shadow: var(--kf-edges);
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* Label tag: white by default, green or pink for status */
+.kf-tag {
+  display: inline-block;
+  padding: 8px 14px;
+  background: var(--kf-white);
+  color: var(--kf-bg);
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.kf-tag--green {
+  background: var(--kf-green);
+}
+
+.kf-tag--pink {
+  background: var(--kf-pink);
+}
+
+/* Panel */
+.kf-panel {
+  background: var(--kf-bg);
+  padding: 32px;
+}
+
+/* Modal: green border for success, pink for errors */
+.kf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.kf-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-width: 560px;
+  padding: 56px 64px;
+  text-align: center;
+}
+
+/* Buttons inside a modal are wide, like OK in the design */
+.kf-modal .kf-button {
+  min-width: 320px;
+  margin-top: 24px;
+}
+
+.kf-modal--success {
+  --kf-edge: var(--kf-green);
+}
+
+.kf-modal--error {
+  --kf-edge: var(--kf-pink);
+}
+
+/* Settings (gear) button in the bottom-left corner */
+.kf-settings-button {
+  position: fixed;
+  left: 48px;
+  bottom: 48px;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-settings-button svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* Segment bar: volume, speed, result counts, progress */
+.kf-segments {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.kf-segment {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  background: var(--kf-gray);
+}
+
+.kf-segments--small .kf-segment {
+  width: 22px;
+  height: 22px;
+}
+
+.kf-segment--filled {
+  background: var(--kf-segment-color, var(--kf-green));
+}
+
+.kf-segment--current {
+  outline: var(--kf-border) solid var(--kf-white);
+  outline-offset: -4px;
+}
+
+button.kf-segment {
+  cursor: pointer;
+}
+
+/* ON/OFF toggle */
+.kf-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 96px;
+  height: 44px;
+  padding: 0 6px 0 12px;
+  border: var(--kf-border) solid var(--kf-white);
+  background: var(--kf-gray);
+  color: var(--kf-white);
+  font-family: var(--kf-font);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.kf-toggle::after {
+  content: '';
+  width: 28px;
+  height: 28px;
+  background: var(--kf-bg);
+}
+
+.kf-toggle[aria-checked='true'] {
+  background: var(--kf-green);
+  color: var(--kf-bg);
+}
+
+.kf-toggle[aria-checked='false'] {
+  flex-direction: row-reverse;
+  padding: 0 12px 0 6px;
+}

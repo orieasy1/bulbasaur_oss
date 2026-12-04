@@ -1,14 +1,52 @@
 import './style.css';
 
-const app = document.querySelector<HTMLDivElement>('#app');
+import { createScreenManager } from './ui/screenManager';
 
-if (!app) {
-  throw new Error('Application root not found.');
+import { createTitleScreen } from './ui/titleScreen';
+
+/**
+ * Empty screens for the MVP flow (#14).
+ #20 (song select), #23–#26 (play), and #28 (result) replace them with real screens.
+ */
+function placeholder(title: string, buttons: [label: string, onClick: () => void][]): HTMLElement {
+  const screen = document.createElement('section');
+  const heading = document.createElement('h1');
+  heading.textContent = title;
+  screen.append(heading);
+  for (const [label, onClick] of buttons) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', onClick);
+    screen.append(button);
+  }
+  return screen;
 }
 
-app.innerHTML = `
-  <main>
-    <h1>KeyFall</h1>
-    <p>Project initialized successfully.</p>
-  </main>
-`;
+const root = document.querySelector<HTMLDivElement>('#app');
+if (root) {
+  const app = createScreenManager(root);
+
+  app.register('title', ({ go }) => createTitleScreen({ onStart: () => go({ type: 'START' }) }));
+
+  app.register('songSelect', ({ go }) =>
+    placeholder('SONG SELECT', [
+      ['PLAY CANON', () => go({ type: 'PLAY_SONG', songId: 'canon' })],
+      ['PLAY TWINKLE TWINKLE', () => go({ type: 'PLAY_SONG', songId: 'twinkle' })],
+    ]),
+  );
+
+  app.register('play', ({ state, go }) =>
+    placeholder(`PLAY: ${state.songId}`, [['FINISH SONG', () => go({ type: 'FINISH' })]]),
+  );
+
+  app.register('result', ({ state, go }) =>
+    placeholder(`RESULT: ${state.songId}`, [
+      ['TITLE', () => go({ type: 'TITLE' })],
+      ['SONG SELECT', () => go({ type: 'SONG_SELECT' })],
+      ['RETRY', () => go({ type: 'RETRY' })],
+    ]),
+  );
+
+  app.start();
+}
