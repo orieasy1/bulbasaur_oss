@@ -2,9 +2,8 @@ import { startNotes, stopAll, stopNotes } from '../audio/piano';
 import { createGameClock } from '../core/gameClock';
 import { createNoteStates, judgeKey } from '../core/judgment';
 import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT } from '../core/noteGeometry';
-import { getOutputPitch } from '../core/octave';
+import { getOutputPitch, octaveOf } from '../core/octave';
 import { createPlayInput } from '../core/playInput';
-import type { GameNote } from '../types/game';
 import { renderPlayKeyboard } from './playKeyboard';
 import { loadPlaySong } from './playSong';
 import './playScreen.css';
@@ -71,19 +70,18 @@ class PlayScreen extends HTMLElement {
     const input = createPlayInput(clock, song.value.song.duration);
     // Track the audio target without updating the play screen’s judgment state.
     const audioTargets = createNoteStates(notes);
-    let lastTarget: GameNote | null = null;
+    let lastSoundedOctave: number | null = null;
     const unsubscribeNoteOn = input.onNoteOn((pitchClass, songTime) => {
       setPressed(pitchClass, true);
       const result = judgeKey(notes, audioTargets, pitchClass, songTime);
       const target = result ? notesById.get(result.noteId) ?? null : null;
-      const previousTarget = lastTarget;
-      if (target) lastTarget = target;
+      const sounds = target?.pitchClass === pitchClass
+        ? target.sounds
+        : [{ pitch: getOutputPitch(pitchClass, target, lastSoundedOctave), velocity: 1 }];
 
       try {
-        if (target && target.pitchClass === pitchClass) {
-          startNotes(pitchClass, target.sounds);
-        } else {
-          startNotes(pitchClass, [{ pitch: getOutputPitch(pitchClass, target, previousTarget), velocity: 1 }]);
+        if (startNotes(pitchClass, sounds)) {
+          lastSoundedOctave = octaveOf(Math.max(...sounds.map(({ pitch }) => pitch)));
         }
       } catch (error) {
         console.warn('Unable to play key sound.', error);

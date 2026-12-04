@@ -35,13 +35,13 @@ describe('getOutputPitch', () => {
     expect(getOutputPitch(KEY_S, note(48, 60, 72), null)).toBe(74); // group C3 C4 C5, input S -> D5
   });
 
-  it('uses the octave of the last target when there is no target', () => {
-    expect(getOutputPitch(KEY_A, null, note(48))).toBe(48); // after C3, input A -> C3
-    expect(getOutputPitch(KEY_D, null, note(72))).toBe(76); // after C5, input D (E) -> E5
+  it('uses the last sounded octave when there is no target', () => {
+    expect(getOutputPitch(KEY_A, null, octaveOf(48))).toBe(48); // after C3, input A -> C3
+    expect(getOutputPitch(KEY_D, null, octaveOf(72))).toBe(76); // after C5, input D (E) -> E5
   });
 
-  it('uses the highest sound of a grouped last target', () => {
-    expect(getOutputPitch(KEY_S, null, note(48, 60, 72))).toBe(74);
+  it('uses the octave of the highest sound of the previous group', () => {
+    expect(getOutputPitch(KEY_S, null, octaveOf(72))).toBe(74);
   });
 
   it('uses octave 4 when there is no target and nothing has been played yet', () => {
@@ -50,15 +50,15 @@ describe('getOutputPitch', () => {
     expect(DEFAULT_OCTAVE).toBe(4);
   });
 
-  it('prefers the target over the last target', () => {
-    expect(getOutputPitch(KEY_A, note(72), note(48))).toBe(72);
+  it('prefers the target over the last sounded octave', () => {
+    expect(getOutputPitch(KEY_A, note(72), octaveOf(48))).toBe(72);
   });
 
   it('lowers results above 127 by one octave', () => {
     expect(getOutputPitch(7, note(127), null)).toBe(127); // G9 still fits
     expect(getOutputPitch(8, note(127), null)).toBe(116); // G#9 would be 128
     expect(getOutputPitch(11, note(120), null)).toBe(119); // B9 would be 131
-    expect(getOutputPitch(11, null, note(125))).toBe(119); // the same for the last target
+    expect(getOutputPitch(11, null, octaveOf(125))).toBe(119); // the same for the last sounded octave
   });
 
   it('never goes above 127, never goes below 0, and keeps the pitch class', () => {
@@ -74,7 +74,7 @@ describe('getOutputPitch', () => {
 
   it('does not change the notes it receives', () => {
     const target = note(48, 60, 72);
-    getOutputPitch(KEY_S, target, note(60));
+    getOutputPitch(KEY_S, target, octaveOf(60));
     expect(target.sounds.map((s) => s.pitch)).toEqual([48, 60, 72]);
   });
 });

@@ -83,9 +83,9 @@ export function playNotes(sounds: readonly (MidiSound | number)[]): void {
 }
 
 /** Start a group on one key and hold it until that key is released. */
-export function startNotes(key: number, sounds: readonly HeldSound[]): void {
+export function startNotes(key: number, sounds: readonly HeldSound[]): boolean {
   const context = getContext();
-  if (sounds.length === 0 || context.state !== 'running') return;
+  if (sounds.length === 0 || context.state !== 'running') return false;
 
   const { keys, output } = getPiano();
   let voice = keys.get(key);
@@ -93,7 +93,7 @@ export function startNotes(key: number, sounds: readonly HeldSound[]): void {
     voice = { instrument: createInstrument(output, true), frequencies: [] };
     keys.set(key, voice);
   }
-  if (voice.frequencies.length > 0) return;
+  if (voice.frequencies.length > 0) return false;
 
   const time = context.immediate();
   for (const { pitch, velocity } of sounds) {
@@ -101,6 +101,7 @@ export function startNotes(key: number, sounds: readonly HeldSound[]): void {
     voice.instrument.triggerAttack(frequency, time, velocity);
     voice.frequencies.push(frequency);
   }
+  return true;
 }
 
 export function stopNotes(key: number): void {

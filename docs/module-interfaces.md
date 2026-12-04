@@ -16,7 +16,7 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 | Key mapping | #10 | `codeToPitchClass` | `code: string` | `number \| null` | In PR #36 |
 | Key mapping | #10 | `readKeyDown` | `{ code: string; repeat: boolean }` | `number \| null` | In PR #36 |
 | Key mapping | #10 | `pitchClassToCode` | `pitchClass: number` | `string \| null` | In PR (#8) |
-| Context-aware octave | #42 | `getOutputPitch` | `inputPitchClass: number, target: GameNote \| null, lastTarget: GameNote \| null` | `number` (MIDI pitch 0-127) | In PR (#42) |
+| Context-aware octave | #42 | `getOutputPitch` | `inputPitchClass: number, target: GameNote \| null, lastSoundedOctave: number \| null` | `number` (MIDI pitch 0-127) | In PR (#42) |
 | MIDI conversion | #8 | `convertMidi` | `data: ArrayBuffer, melodyTrack: number` | `Result<NoteChart>` (`NoteChart` = `{ notes: GameNote[]; backgroundNotes: BackgroundNote[] }`) | In PR (#8) |
 | Judgment | #11 | `judgeTiming` | `inputTime: number, noteTime: number` | `Judgment` | Agreed (proposed by pkyeon) |
 | Judgment | #11 | `judgeKey` | `notes: GameNote[], states: NoteState[], pitchClass: number, inputTime: number` | `{ noteId: number; judgment: Judgment } \| null` | Agreed (proposed by pkyeon) |
@@ -29,7 +29,7 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 | Key sound | #25 | `initAudio` | none | `Promise<Result<void>>` | In PR (#25) |
 | Key sound | #25 | `playNote` | `pitch: number, duration: number, velocity: number` | `void` | In PR (#25) |
 | Key sound | #25 | `playNotes` | `readonly (MidiSound \| number)[]` (bare MIDI pitches use a 0.25 s tap) | `void` | In PR (#25) |
-| Key sound | #25 | `startNotes` | `key: number, sounds: readonly Pick<MidiSound, 'pitch' \| 'velocity'>[]` | `void` | In PR (#25) |
+| Key sound | #25 | `startNotes` | `key: number, sounds: readonly Pick<MidiSound, 'pitch' \| 'velocity'>[]` | `boolean` (started) | In PR (#25) |
 | Key sound | #25 | `stopNotes` | `key: number` | `void` | In PR (#25) |
 | Key sound | #25 | `setVolume` | `Settings['volume']` (0–100) | `void` | In PR (#25) |
 | Key sound | #25 | `stopAll` | none | `void` | In PR (#25) |
