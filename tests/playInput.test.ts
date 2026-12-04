@@ -28,6 +28,17 @@ describe('play input', () => {
     expect(judgment).toHaveBeenCalledTimes(2);
   });
 
+  it('ignores repeated and unmapped keys even when no key is held', () => {
+    const input = createPlayInput({ now: () => 0 }, 5);
+    const noteOn = vi.fn();
+    input.onNoteOn(noteOn);
+
+    expect(input.press({ code: 'KeyA', repeat: true })).toBeNull();
+    expect(input.press({ code: 'Space', repeat: false })).toBeNull();
+    expect(noteOn).not.toHaveBeenCalled();
+    expect(input.releaseAll()).toEqual([]);
+  });
+
   it('tracks simultaneous keys and releases them independently or all at once', () => {
     const input = createPlayInput({ now: () => 0 }, 5);
     const noteOn = vi.fn();
