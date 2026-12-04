@@ -1,6 +1,10 @@
+import { playNote, playNotes, stopAll } from '../audio/piano';
 import { createGameClock } from '../core/gameClock';
+import { createNoteStates, judgeKey } from '../core/judgment';
 import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT } from '../core/noteGeometry';
+import { getOutputPitch } from '../core/octave';
 import { createPlayInput } from '../core/playInput';
+import type { GameNote } from '../types/game';
 import { renderPlayKeyboard } from './playKeyboard';
 import { loadPlaySong } from './playSong';
 import './playScreen.css';
@@ -58,13 +62,33 @@ class PlayScreen extends HTMLElement {
     status.remove();
     canvas.setAttribute('aria-label', `Falling notes for ${song.value.song.title}`);
     const notes = song.value.song.notes;
+    const notesById = new Map(notes.map((note) => [note.id, note]));
     const states = new Map(song.value.states.map((state) => [state.noteId, state]));
     const blocks = notes.map((note) => ({ note, duration: noteDuration(note), lane: noteLane(note.pitchClass) }));
     const clock = createGameClock(() => performance.now() / 1000, song.value.song.duration, APPROACH_TIME);
 
     const setPressed = renderPlayKeyboard(keyboard, SHOW_NOTE_NAMES);
     const input = createPlayInput(clock, song.value.song.duration);
-    const unsubscribe = input.onNoteOn((pitchClass) => setPressed(pitchClass, true));
+    // Track the audio target without updating the play screen’s judgment state.
+    const audioTargets = createNoteStates(notes);
+    let lastTarget: GameNote | null = null;
+    const unsubscribe = input.onNoteOn((pitchClass, songTime) => {
+      setPressed(pitchClass, true);
+      const result = judgeKey(notes, audioTargets, pitchClass, songTime);
+      const target = result ? notesById.get(result.noteId) ?? null : null;
+      const previousTarget = lastTarget;
+      if (target) lastTarget = target;
+
+      try {
+        if (target && target.pitchClass === pitchClass) {
+          playNotes(target.sounds);
+        } else {
+          playNote(getOutputPitch(pitchClass, target, previousTarget));
+        }
+      } catch (error) {
+        console.warn('Unable to play key sound.', error);
+      }
+    });
     const inputListeners = new AbortController();
 
     const releaseAll = () => {
@@ -88,6 +112,11 @@ class PlayScreen extends HTMLElement {
       inputListeners.abort();
       releaseAll();
       unsubscribe();
+      try {
+        stopAll();
+      } catch (error) {
+        console.warn('Unable to stop key sounds.', error);
+      }
     };
 
     const theme = getComputedStyle(canvas);
