@@ -4,6 +4,7 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 | Date | Decision | Related issue / PR | Notes |
 |---|---|---|---|
+| 2026-12-04 | Set performance tempos for all five default songs and regenerate them from explicit in-repository note lists | #17 | Preserve pitches and beat timing. See “Default Song Tempos and MIDI Generation.” |
 | 2026-12-04 | Key sounds sustain while the key is held and release when the key is lifted | #25 | Note-off releases only the voices started by that key. Focus loss, a hidden tab, and play session teardown silence all voices. Judgment still uses key-down timing. |
 | 2026-12-04 | Use the last sounded octave when there is no target | #25 / #42 | Start in octave 4. For a correct group, remember its highest original pitch. For a fallback sound, remember the emitted pitch after MIDI range correction. |
 | 2026-12-03 | Judgment target rule: same pitch class within ±150 ms first, otherwise the nearest note within ±150 ms becomes a wrong-key Miss, otherwise no target | #11 | Confirmed in PR #38 review |
@@ -230,3 +231,14 @@ The original functional specification used 12 keys plus Shift to raise one octav
 - The keyboard uses DOM elements beneath the falling-note canvas. Seven equal-width white keys align with the lane centers, and five black keys overlay the matching lane boundaries. Physical key labels come from the shared mapping. English note names are enabled by default and controlled by one `showNoteNames` value.
 - Each play session exposes `onNoteOn` with an unsubscribe function. It publishes the pitch class and current song-clock time in seconds once per new press, including negative lead-in times and excluding inputs at or after the song ends. MVP tap notes use a note-on event only.
 - Cmd, Ctrl, and Alt combinations are ignored on keydown. Keyup still releases held keys. Window blur, a hidden document, and leaving or finishing the play screen release all held keys.
+
+
+## Default Song Tempos and MIDI Generation
+
+- **Twinkle Twinkle Little Star (100 BPM)** uses a common moderate tempo for the children's song.
+- **Jingle Bells (120 BPM)** uses a common lively tempo for the chorus.
+- **Ode to Joy (120 BPM)** uses the upper end of the 100–120 BPM range for single-line piano versions. Beethoven's marking is half note = 80.
+- **Greensleeves (120 BPM)** suits the ballad's slow character. The previous 160 BPM caused some adjacent judgment windows to overlap.
+- **Minuet in G major (120 BPM)** sits within the moderate minuet range of about 110–130 BPM.
+
+The earlier Greensleeves and Minuet MIDI files came from the Mutopia Project. The team now generates all five files from explicit note lists so the default collection has a repeatable build and consistent MIDI metadata. The regeneration preserves the melody lines already in the repository and omits LilyPond and Mutopia text. See [Default Songs](default-songs.md) for the arrangement provenance and regeneration command.
