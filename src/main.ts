@@ -3,10 +3,11 @@ import './style.css';
 import { createScreenManager } from './ui/screenManager';
 
 import { createTitleScreen } from './ui/titleScreen';
+import { createPlayScreen } from './ui/playScreen';
 
 /**
  * Empty screens for the MVP flow (#14).
- #20 (song select), #23–#26 (play), and #28 (result) replace them with real screens.
+ * #20 (song select) and #28 (result) replace them with real screens.
  */
 function placeholder(title: string, buttons: [label: string, onClick: () => void][]): HTMLElement {
   const screen = document.createElement('section');
@@ -31,13 +32,14 @@ if (root) {
 
   app.register('songSelect', ({ go }) =>
     placeholder('SONG SELECT', [
-      ['PLAY CANON', () => go({ type: 'PLAY_SONG', songId: 'canon' })],
       ['PLAY TWINKLE TWINKLE', () => go({ type: 'PLAY_SONG', songId: 'twinkle' })],
+      ['PLAY JINGLE BELLS', () => go({ type: 'PLAY_SONG', songId: 'jingle-bells' })],
+      ['PLAY ODE TO JOY', () => go({ type: 'PLAY_SONG', songId: 'ode-to-joy' })],
     ]),
   );
 
   app.register('play', ({ state, go }) =>
-    placeholder(`PLAY: ${state.songId}`, [['FINISH SONG', () => go({ type: 'FINISH' })]]),
+    createPlayScreen(state.songId ?? '', () => go({ type: 'FINISH' })),
   );
 
   app.register('result', ({ state, go }) =>

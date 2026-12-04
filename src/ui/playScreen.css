@@ -1,0 +1,28 @@
+@import './theme.css';
+
+.kf-play {
+  display: grid;
+  grid-template-rows: minmax(2.5rem, auto) minmax(0, 1fr) 3.5rem;
+  width: min(100%, 42rem);
+  height: min(100dvh, 46rem);
+  color: var(--kf-white);
+  background: var(--kf-bg);
+}
+
+.kf-play__hud {
+  font-family: var(--kf-font-body);
+  display: grid;
+  align-items: center;
+}
+
+.kf-play__lanes {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  outline: 1px solid var(--kf-gray);
+}
+
+.kf-play__keyboard {
+  border-top: 1px solid var(--kf-gray);
+}
