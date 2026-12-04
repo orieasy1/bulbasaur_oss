@@ -126,7 +126,7 @@ test('clears audio at song end and when leaving a fresh play session', async () 
 test.each([
   ['twinkle-twinkle-little-star.mid', 0, 60, 'KeyA', 'KeyS', 62, 'KeyJ', 67],
   ['jingle-bells.mid', 0, 64, 'KeyD', 'KeyA', 60, 'KeyJ', 67],
-  ['ode-to-joy.mid', 34.5, 55, 'KeyJ', 'KeyA', 48, 'KeyD', 52],
+  ['ode-to-joy.mid', 23, 55, 'KeyJ', 'KeyA', 48, 'KeyD', 52],
 ] as const)('uses the MIDI pitch and octave for %s', async (
   file, targetTime, targetPitch, correctKey, wrongKey, wrongPitch, freeKey, freePitch,
 ) => {
