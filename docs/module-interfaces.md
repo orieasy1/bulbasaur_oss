@@ -24,6 +24,7 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 | Score and combo | #12 | `applyJudgment` | `state: PlayState, type: Judgment` | `PlayState` | Proposed |
 | Game result | #13 | `buildResult` | `state: PlayState, outcome: 'complete' \| 'fail'` | `GameResult` | Proposed |
 | Settings storage | #15 | `loadSettings` / `saveSettings` | none / `Settings` | `Settings` / `Result<void>` | Proposed |
+| Play input | #24 | `onNoteOn` (per play session) | `listener: (pitchClass: number, songTime: number) => void` | Unsubscribe function `() => void` | In PR (#24) |
 | Key sound | #25 | `playNote` | `pitch: number, duration: number, velocity: number` | `void` | Proposed |
 | Screen navigation | #14 | TBD | | | Owner to define |
 

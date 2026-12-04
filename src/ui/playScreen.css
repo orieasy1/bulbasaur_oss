@@ -24,5 +24,39 @@
 }
 
 .kf-play__keyboard {
+  position: relative;
   border-top: 1px solid var(--kf-gray);
+}
+
+.kf-play__key {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 0.2rem;
+  border: 1px solid var(--kf-gray);
+  background-color: var(--kf-white);
+  color: var(--kf-bg);
+  font: 0.65rem/1.2 var(--kf-font-body);
+}
+
+.kf-play__key kbd {
+  font: inherit;
+}
+
+.kf-play__key--black {
+  z-index: 1;
+  height: 62%;
+  background-color: var(--kf-bg);
+  color: var(--kf-white);
+}
+
+.kf-play__key--pressed {
+  background-color: var(--kf-green);
+  color: var(--kf-bg);
 }

@@ -222,3 +222,9 @@ The original functional specification used 12 keys plus Shift to raise one octav
 - One song clock reads monotonic seconds from `performance.now() / 1000`. Tests inject a time source. Each frame derives note positions from song time, including after a background tab resumes. The clock provides one completion signal.
 - The clock starts at -2 seconds to give the first note a full approach. A block's leading edge reaches the yellow line at its start time. Its visible length uses the longest sound in the group. Judgment still uses the note start time.
 - The built-in song loader uses the assigned melody track and creates fresh note states on each play. Until #48 is available, development mode can use `tests/test-midi/basic-melody.mid` when a built-in MIDI is missing.
+
+## Play Keyboard and Input (#24)
+
+- The keyboard uses DOM elements beneath the falling-note canvas. Seven equal-width white keys align with the lane centers, and five black keys overlay the matching lane boundaries. Physical key labels come from the shared mapping. English note names are enabled by default and controlled by one `showNoteNames` value.
+- Each play session exposes `onNoteOn` with an unsubscribe function. It publishes the pitch class and current song-clock time in seconds once per new press, including negative lead-in times and excluding inputs at or after the song ends. MVP tap notes use a note-on event only.
+- Cmd, Ctrl, and Alt combinations are ignored on keydown. Keyup still releases held keys. Window blur, a hidden document, and leaving or finishing the play screen release all held keys.
