@@ -1,15 +1,19 @@
 import { createGameClock } from '../core/gameClock';
 import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT } from '../core/noteGeometry';
+import { createPlayInput } from '../core/playInput';
+import { renderPlayKeyboard } from './playKeyboard';
 import { loadPlaySong } from './playSong';
 import './playScreen.css';
 
 const APPROACH_TIME = 2;
+const SHOW_NOTE_NAMES = true;
 
 class PlayScreen extends HTMLElement {
   songId = '';
   onFinish: () => void = () => {};
   private load?: AbortController;
   private frame?: number;
+  private stopInput?: () => void;
 
   connectedCallback() {
     this.load = new AbortController();
@@ -18,6 +22,8 @@ class PlayScreen extends HTMLElement {
 
   disconnectedCallback() {
     this.load?.abort();
+    this.stopInput?.();
+    this.stopInput = undefined;
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     this.frame = undefined;
   }
@@ -56,6 +62,34 @@ class PlayScreen extends HTMLElement {
     const blocks = notes.map((note) => ({ note, duration: noteDuration(note), lane: noteLane(note.pitchClass) }));
     const clock = createGameClock(() => performance.now() / 1000, song.value.song.duration, APPROACH_TIME);
 
+    const setPressed = renderPlayKeyboard(keyboard, SHOW_NOTE_NAMES);
+    const input = createPlayInput(clock, song.value.song.duration);
+    const unsubscribe = input.onNoteOn((pitchClass) => setPressed(pitchClass, true));
+    const inputListeners = new AbortController();
+
+    const releaseAll = () => {
+      for (const pitchClass of input.releaseAll()) setPressed(pitchClass, false);
+    };
+
+    window.addEventListener('keydown', (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      input.press(event);
+    }, { signal: inputListeners.signal });
+    window.addEventListener('keyup', (event) => {
+      const pitchClass = input.release(event.code);
+      if (pitchClass !== null) setPressed(pitchClass, false);
+    }, { signal: inputListeners.signal });
+    window.addEventListener('blur', releaseAll, { signal: inputListeners.signal });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) releaseAll();
+    }, { signal: inputListeners.signal });
+
+    this.stopInput = () => {
+      inputListeners.abort();
+      releaseAll();
+      unsubscribe();
+    };
+
     const theme = getComputedStyle(canvas);
     const color = (name: string) => theme.getPropertyValue(`--kf-${name}`).trim();
     const colors = { gray: color('gray'), yellow: color('yellow'), white: color('white'), pink: color('pink') };
@@ -63,6 +97,8 @@ class PlayScreen extends HTMLElement {
     const draw = () => {
       if (clock.takeEndSignal()) {
         this.frame = undefined;
+        this.stopInput?.();
+        this.stopInput = undefined;
         this.onFinish();
         return;
       }
