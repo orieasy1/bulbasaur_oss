@@ -4,6 +4,7 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 | Date | Decision | Related issue / PR | Notes |
 |---|---|---|---|
+| 2026-12-05 | Confirmed the built-in song selection layout, preview, and controls | #20 | See “Song Selection.” |
 | 2026-12-04 | Set performance tempos for all five default songs and regenerate them from explicit in-repository note lists | #17 | Preserve pitches and beat timing. See “Default Song Tempos and MIDI Generation.” |
 | 2026-12-04 | Key sounds sustain while the key is held and release when the key is lifted | #25 | Note-off releases only the voices started by that key. Focus loss, a hidden tab, and play session teardown silence all voices. Judgment still uses key-down timing. |
 | 2026-12-04 | Use the last sounded octave when there is no target | #25 / #42 | Start in octave 4. For a correct group, remember its highest original pitch. For a fallback sound, remember the emitted pitch after MIDI range correction. |
@@ -16,6 +17,24 @@ Record important decisions here: scope changes, technology choices, interface ag
 | 2026-11-30 | Proposed Tone.PolySynth for the MVP and Tone.Sampler with Salamander piano samples as a later upgrade | #6 | Pending team confirmation of perceived delay |
 | 2026-11-27 | Proposed TypeScript and Vite as the initial technology stack | #ISSUE_NUMBER | Pending team approval |
 | 2026-11-19 | Adopted collaboration rules (CONTRIBUTING.md) and repository setup | - | Initial setup |
+
+---
+
+## Song Selection
+
+- Show the five built-in songs in this order: Twinkle Twinkle Little Star, Jingle Bells, Ode to Joy,
+  Greensleeves, and Minuet in G major. Exclude MIDI upload controls and keep the shared settings
+  button disabled until #29.
+- Show the selected title, composer credit, BPM, and duration. The static seven-lane preview uses
+  the selected MIDI's first two measures. Fetch only the current selection and abort superseded
+  requests or requests still pending when the screen closes. Keep the play button available while
+  the preview loads and after a preview failure.
+- Show all five rows without an internal scrollbar. Stack the list and panel on narrow screens
+  and let the page scroll.
+- Restore the built-in song ID carried by navigation. Select Twinkle Twinkle Little Star when no
+  known ID is available.
+- Handle Up, Down, and Enter within the focused list. Stop arrow navigation at the first and last
+  rows. Tab moves from the list to the play button. Remove listeners when the screen closes.
 
 ---
 
