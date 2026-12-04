@@ -1,5 +1,6 @@
 import './style.css';
 
+import { initAudio } from './audio/piano';
 import { createScreenManager } from './ui/screenManager';
 
 import { createTitleScreen } from './ui/titleScreen';
@@ -28,7 +29,19 @@ const root = document.querySelector<HTMLDivElement>('#app');
 if (root) {
   const app = createScreenManager(root);
 
-  app.register('title', ({ go }) => createTitleScreen({ onStart: () => go({ type: 'START' }) }));
+  app.register('title', ({ go }) => {
+    let starting = false;
+    return createTitleScreen({
+      onStart: () => {
+        if (starting) return;
+        starting = true;
+        void initAudio().then((result) => {
+          if (!result.ok) console.warn(result.reason);
+          go({ type: 'START' });
+        });
+      },
+    });
+  });
 
   app.register('songSelect', ({ go }) =>
     placeholder('SONG SELECT', [
