@@ -56,6 +56,7 @@
 /* Sentences */
 .kf-text {
   margin: 0;
+  color: var(--kf-white);
   font-family: var(--kf-font-body);
   font-size: 16px;
   line-height: 1.8;
