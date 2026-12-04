@@ -1,4 +1,4 @@
-import { playNote, playNotes, stopAll } from '../audio/piano';
+import { startNotes, stopAll, stopNotes } from '../audio/piano';
 import { createGameClock } from '../core/gameClock';
 import { createNoteStates, judgeKey } from '../core/judgment';
 import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT } from '../core/noteGeometry';
@@ -72,7 +72,7 @@ class PlayScreen extends HTMLElement {
     // Track the audio target without updating the play screen’s judgment state.
     const audioTargets = createNoteStates(notes);
     let lastTarget: GameNote | null = null;
-    const unsubscribe = input.onNoteOn((pitchClass, songTime) => {
+    const unsubscribeNoteOn = input.onNoteOn((pitchClass, songTime) => {
       setPressed(pitchClass, true);
       const result = judgeKey(notes, audioTargets, pitchClass, songTime);
       const target = result ? notesById.get(result.noteId) ?? null : null;
@@ -81,18 +81,31 @@ class PlayScreen extends HTMLElement {
 
       try {
         if (target && target.pitchClass === pitchClass) {
-          playNotes(target.sounds);
+          startNotes(pitchClass, target.sounds);
         } else {
-          playNote(getOutputPitch(pitchClass, target, previousTarget));
+          startNotes(pitchClass, [{ pitch: getOutputPitch(pitchClass, target, previousTarget), velocity: 1 }]);
         }
       } catch (error) {
         console.warn('Unable to play key sound.', error);
       }
     });
+    const unsubscribeNoteOff = input.onNoteOff((pitchClass) => {
+      setPressed(pitchClass, false);
+      try {
+        stopNotes(pitchClass);
+      } catch (error) {
+        console.warn('Unable to stop key sound.', error);
+      }
+    });
     const inputListeners = new AbortController();
 
     const releaseAll = () => {
-      for (const pitchClass of input.releaseAll()) setPressed(pitchClass, false);
+      try {
+        stopAll();
+      } catch (error) {
+        console.warn('Unable to stop key sounds.', error);
+      }
+      input.releaseAll();
     };
 
     window.addEventListener('keydown', (event) => {
@@ -100,8 +113,7 @@ class PlayScreen extends HTMLElement {
       input.press(event);
     }, { signal: inputListeners.signal });
     window.addEventListener('keyup', (event) => {
-      const pitchClass = input.release(event.code);
-      if (pitchClass !== null) setPressed(pitchClass, false);
+      input.release(event.code);
     }, { signal: inputListeners.signal });
     window.addEventListener('blur', releaseAll, { signal: inputListeners.signal });
     document.addEventListener('visibilitychange', () => {
@@ -111,12 +123,8 @@ class PlayScreen extends HTMLElement {
     this.stopInput = () => {
       inputListeners.abort();
       releaseAll();
-      unsubscribe();
-      try {
-        stopAll();
-      } catch (error) {
-        console.warn('Unable to stop key sounds.', error);
-      }
+      unsubscribeNoteOn();
+      unsubscribeNoteOff();
     };
 
     const theme = getComputedStyle(canvas);

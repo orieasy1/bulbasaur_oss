@@ -25,6 +25,7 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 | Game result | #13 | `buildResult` | `state: PlayState, outcome: 'complete' \| 'fail'` | `GameResult` | Proposed |
 | Settings storage | #15 | `loadSettings` / `saveSettings` | none / `Settings` | `Settings` / `Result<void>` | Proposed |
 | Play input | #24 | `onNoteOn` (per play session) | `listener: (pitchClass: number, songTime: number) => void` | Unsubscribe function `() => void` | In PR (#24) |
+| Play input | #24 / #25 | `onNoteOff` (per play session) | `listener: (pitchClass: number) => void` | Unsubscribe function `() => void` | In PR (#25) |
 | Key sound | #25 | `initAudio` | none | `Promise<Result<void>>` | In PR (#25) |
 | Key sound | #25 | `playNote` | `pitch: number, duration: number, velocity: number` | `void` | In PR (#25) |
 | Key sound | #25 | `playNotes` | `readonly (MidiSound \| number)[]` (bare MIDI pitches use a 0.25 s tap) | `void` | In PR (#25) |
