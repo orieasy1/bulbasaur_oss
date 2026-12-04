@@ -6,6 +6,8 @@ const songs = [
   { file: 'twinkle-twinkle-little-star.mid', notes: 84 },
   { file: 'jingle-bells.mid', notes: 100 },
   { file: 'ode-to-joy.mid', notes: 124 },
+  { file: 'minuet-in-g.mid', notes: 127 },
+  { file: 'greensleeves.mid', notes: 72 },
 ];
 
 describe('default songs', () => {
