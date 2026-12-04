@@ -1,0 +1,106 @@
+.kf-song-select {
+  display: block;
+  width: 100%;
+  padding: clamp(20px, 4vw, 64px) clamp(20px, 5vw, 80px);
+  padding-bottom: 120px;
+}
+
+.kf-song-select > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: clamp(24px, 4vw, 52px);
+}
+
+.kf-song-select .kf-title {
+  font-size: clamp(22px, 3.4vw, 48px);
+}
+
+.kf-song-select__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  align-items: start;
+  gap: clamp(24px, 3vw, 48px);
+}
+
+#default-songs-label {
+  margin: 0 4px 12px;
+  color: #cfcfcf;
+  font-size: 12px;
+}
+
+.kf-song-select__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(8px, 1.5vw, 24px);
+  width: calc(100% - 8px);
+  min-height: 54px;
+  padding: 12px clamp(10px, 1.5vw, 24px);
+  text-align: left;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  font-size: clamp(10px, 1.15vw, 16px);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.kf-song-select__row + .kf-song-select__row {
+  margin-top: 12px;
+}
+
+.kf-song-select__row[aria-pressed='true'] {
+  --kf-drop: var(--kf-pink);
+  background: var(--kf-green);
+  color: var(--kf-bg);
+  box-shadow: var(--kf-edges), var(--kf-drops);
+}
+
+.kf-song-select__row[aria-pressed='false'] > :last-child {
+  visibility: hidden;
+}
+
+.kf-song-select button:focus-visible {
+  outline: 2px dashed var(--kf-yellow);
+  outline-offset: 6px;
+}
+
+.kf-song-select__panel {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding: clamp(16px, 2.7vw, 36px);
+}
+
+.kf-song-select__panel h2 {
+  margin: 0;
+  font-size: clamp(16px, 2.1vw, 34px);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.kf-song-select__panel .kf-text {
+  font-size: clamp(9px, 0.9vw, 12px);
+}
+
+.kf-song-select__panel > .kf-button {
+  justify-self: stretch;
+  font-size: clamp(10px, 1.1vw, 16px);
+  padding-inline: 8px;
+}
+
+@media (max-width: 760px) {
+  .kf-song-select {
+    padding-bottom: 24px;
+  }
+
+  .kf-song-select__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kf-song-select > .kf-settings-button {
+    position: static;
+    margin-top: 24px;
+  }
+}
