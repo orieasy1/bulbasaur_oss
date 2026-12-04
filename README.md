@@ -239,3 +239,4 @@ In development — Initial Project Setup.
 The technology stack, project structure, development environment, and testing framework are being established.
 
 Actual gameplay features will be implemented in subsequent issues.
+- Tone.js provides the synthesized key sounds. [Third-party license and credit details](docs/third-party-licenses.md).
