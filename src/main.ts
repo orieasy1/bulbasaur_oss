@@ -5,7 +5,7 @@ import { createScreenManager } from './ui/screenManager';
 
 import { createTitleScreen } from './ui/titleScreen';
 import { createPlayScreen } from './ui/playScreen';
-import { DEFAULT_SONGS } from './ui/playSong';
+import { getSongs } from './core/defaultSongs';
 
 /**
  * Empty screens for the MVP flow (#14).
@@ -45,7 +45,7 @@ if (root) {
   });
 
   app.register('songSelect', ({ go }) =>
-    placeholder('SONG SELECT', Array.from(DEFAULT_SONGS, ([songId, { title }]) => [
+    placeholder('SONG SELECT', getSongs().map(({ id: songId, title }) => [
       `PLAY ${title.toUpperCase()}`,
       () => go({ type: 'PLAY_SONG', songId }),
     ])),

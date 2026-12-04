@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Midi } from '@tonejs/midi';
 import { describe, expect, it, vi } from 'vitest';
+import { getSongs } from '../src/core/defaultSongs';
 import { convertMidi } from '../src/core/midiConvert';
 import { loadPlaySong } from '../src/ui/playSong';
 
@@ -75,4 +76,28 @@ it.each([
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('lists the five built-in song IDs and files in display order', () => {
+  expect(getSongs().map(({ id, file }) => [id, file])).toEqual([
+    ['twinkle', 'twinkle-twinkle-little-star.mid'],
+    ['jingle-bells', 'jingle-bells.mid'],
+    ['ode-to-joy', 'ode-to-joy.mid'],
+    ['greensleeves', 'greensleeves.mid'],
+    ['minuet-in-g', 'minuet-in-g.mid'],
+  ]);
+});
+
+it.each(getSongs())('matches the catalog metadata to $file', ({ file, bpm, duration, melodyTrack }) => {
+  const midi = new Midi(readFileSync(`public/resources/songs/${file}`));
+  expect(midi.tracks[melodyTrack]?.notes.length).toBeGreaterThan(0);
+  expect(midi.header.tempos[0]?.bpm).toBe(bpm);
+  expect(midi.duration).toBeCloseTo(duration);
+});
+
+it('rejects an unknown song ID', async () => {
+  await expect(loadPlaySong('unknown', new AbortController().signal)).resolves.toEqual({
+    ok: false,
+    reason: 'Unknown song.',
+  });
 });
