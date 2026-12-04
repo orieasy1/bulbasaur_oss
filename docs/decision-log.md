@@ -4,6 +4,8 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 | Date | Decision | Related issue / PR | Notes |
 |---|---|---|---|
+| 2026-12-04 | Key sounds sustain while the key is held and release when the key is lifted | #25 | Note-off releases only the voices started by that key. Focus loss, a hidden tab, and play session teardown silence all voices. Judgment still uses key-down timing. |
+| 2026-12-04 | Use the last sounded octave when there is no target | #25 / #42 | Start in octave 4. For a correct group, remember its highest original pitch. For a fallback sound, remember the emitted pitch after MIDI range correction. |
 | 2026-12-03 | Judgment target rule: same pitch class within ±150 ms first, otherwise the nearest note within ±150 ms becomes a wrong-key Miss, otherwise no target | #11 | Confirmed in PR #38 review |
 | 2026-12-01 | Updated the sound experiment page: removed Shift octave, applied Context-aware Octave (design doc, section 5) | #6 | Pending team review |
 | 2026-11-30 | Set initial upload limits: 5 MB file size, 10-minute song length | I-08 | Adjust after testing real MIDI files |
