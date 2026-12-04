@@ -4,8 +4,9 @@ import { convertMidi } from '../core/midiConvert';
 import type { NoteState, Result, Song } from '../types/game';
 
 const DEFAULT_SONGS = new Map([
-  ['canon', { title: 'Canon in D', file: 'canon-in-d.mid' }],
   ['twinkle', { title: 'Twinkle Twinkle Little Star', file: 'twinkle-twinkle-little-star.mid' }],
+  ['jingle-bells', { title: 'Jingle Bells', file: 'jingle-bells.mid' }],
+  ['ode-to-joy', { title: 'Ode to Joy', file: 'ode-to-joy.mid' }],
 ]);
 
 export async function loadPlaySong(id: string, signal: AbortSignal): Promise<Result<{ song: Song; states: NoteState[] }>> {

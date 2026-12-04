@@ -32,8 +32,9 @@ if (root) {
 
   app.register('songSelect', ({ go }) =>
     placeholder('SONG SELECT', [
-      ['PLAY CANON', () => go({ type: 'PLAY_SONG', songId: 'canon' })],
       ['PLAY TWINKLE TWINKLE', () => go({ type: 'PLAY_SONG', songId: 'twinkle' })],
+      ['PLAY JINGLE BELLS', () => go({ type: 'PLAY_SONG', songId: 'jingle-bells' })],
+      ['PLAY ODE TO JOY', () => go({ type: 'PLAY_SONG', songId: 'ode-to-joy' })],
     ]),
   );
 
