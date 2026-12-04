@@ -28,6 +28,8 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 | Key sound | #25 | `initAudio` | none | `Promise<Result<void>>` | In PR (#25) |
 | Key sound | #25 | `playNote` | `pitch: number, duration: number, velocity: number` | `void` | In PR (#25) |
 | Key sound | #25 | `playNotes` | `readonly (MidiSound \| number)[]` (bare MIDI pitches use a 0.25 s tap) | `void` | In PR (#25) |
+| Key sound | #25 | `startNotes` | `key: number, sounds: readonly Pick<MidiSound, 'pitch' \| 'velocity'>[]` | `void` | In PR (#25) |
+| Key sound | #25 | `stopNotes` | `key: number` | `void` | In PR (#25) |
 | Key sound | #25 | `setVolume` | `Settings['volume']` (0–100) | `void` | In PR (#25) |
 | Key sound | #25 | `stopAll` | none | `void` | In PR (#25) |
 | Screen navigation | #14 | TBD | | | Owner to define |

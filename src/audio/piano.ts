@@ -2,16 +2,36 @@ import { Frequency, Gain, getContext, PolySynth, start, Synth } from 'tone';
 import type { MidiSound, Result, Settings } from '../types/game';
 
 const TAP_DURATION = 0.25;
+const KEY_RELEASE = 0.035;
+
+type HeldSound = Pick<MidiSound, 'pitch' | 'velocity'>;
+
+type KeyVoice = {
+  instrument: PolySynth<Synth>;
+  frequencies: number[];
+};
 
 let volume: Settings['volume'] = 70;
 let piano: ReturnType<typeof createPiano> | undefined;
 let initialization: Promise<Result<void>> | undefined;
 
-function createPiano() {
+function createInstrument(output: Gain, held: boolean): PolySynth<Synth> {
   const instrument = new PolySynth(Synth);
+  if (held) instrument.set({ envelope: { release: KEY_RELEASE } });
+  return instrument.connect(output);
+}
+
+function createPiano() {
   const output = new Gain().toDestination();
-  instrument.connect(output);
-  return { instrument, output };
+  return { output, taps: undefined as PolySynth<Synth> | undefined, keys: new Map<number, KeyVoice>() };
+}
+
+function getPiano() {
+  if (!piano) {
+    piano = createPiano();
+    applyVolume();
+  }
+  return piano;
 }
 
 function applyVolume(): void {
@@ -51,18 +71,45 @@ export function playNotes(sounds: readonly (MidiSound | number)[]): void {
   const context = getContext();
   if (sounds.length === 0 || context.state !== 'running') return;
 
-  if (!piano) {
-    piano = createPiano();
-    applyVolume();
-  }
-
+  const session = getPiano();
+  const instrument = session.taps ??= createInstrument(session.output, false);
   const time = context.immediate();
   for (const sound of sounds) {
     const { pitch, duration, velocity } = typeof sound === 'number'
       ? { pitch: sound, duration: TAP_DURATION, velocity: 1 }
       : sound;
-    piano.instrument.triggerAttackRelease(Frequency(pitch, 'midi').toFrequency(), duration, time, velocity);
+    instrument.triggerAttackRelease(Frequency(pitch, 'midi').toFrequency(), duration, time, velocity);
   }
+}
+
+/** Start a group on one key and hold it until that key is released. */
+export function startNotes(key: number, sounds: readonly HeldSound[]): void {
+  const context = getContext();
+  if (sounds.length === 0 || context.state !== 'running') return;
+
+  const { keys, output } = getPiano();
+  let voice = keys.get(key);
+  if (!voice) {
+    voice = { instrument: createInstrument(output, true), frequencies: [] };
+    keys.set(key, voice);
+  }
+  if (voice.frequencies.length > 0) return;
+
+  const time = context.immediate();
+  for (const { pitch, velocity } of sounds) {
+    const frequency = Frequency(pitch, 'midi').toFrequency();
+    voice.instrument.triggerAttack(frequency, time, velocity);
+    voice.frequencies.push(frequency);
+  }
+}
+
+export function stopNotes(key: number): void {
+  const voice = piano?.keys.get(key);
+  if (!voice || voice.frequencies.length === 0) return;
+
+  const { frequencies } = voice;
+  voice.frequencies = [];
+  voice.instrument.triggerRelease(frequencies, getContext().immediate());
 }
 
 export function stopAll(): void {
@@ -70,5 +117,6 @@ export function stopAll(): void {
   piano = undefined;
   if (!stopped) return;
   stopped.output.dispose();
-  stopped.instrument.dispose();
+  stopped.taps?.dispose();
+  for (const { instrument } of stopped.keys.values()) instrument.dispose();
 }
