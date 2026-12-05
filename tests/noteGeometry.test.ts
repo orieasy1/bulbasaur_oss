@@ -28,14 +28,17 @@ describe('falling notes', () => {
     expect(blackNotes.every(({ isBlack, width }) => isBlack && width < noteLane(0).width)).toBe(true);
   });
 
-  it('ignores settled and fully off-screen notes, and keeps partially visible notes', () => {
-    const onScreen = { top: -5, bottom: 5 };
-    expect(isNoteVisible('pending', onScreen, 100)).toBe(true);
-    for (const status of ['perfect', 'good', 'miss'] as const) {
-      expect(isNoteVisible(status, onScreen, 100)).toBe(false);
-    }
-    expect(isNoteVisible('pending', { top: -10, bottom: 0 }, 100)).toBe(false);
-    expect(isNoteVisible('pending', { top: 100, bottom: 110 }, 100)).toBe(false);
+  it('keeps drawing the tail below the judgment line until it leaves the lane', () => {
+    const partiallyBelow = notePosition(0, 0.5, 0.3, 90, 100);
+    expect(partiallyBelow.bottom).toBeGreaterThan(100);
+    expect(isNoteVisible(partiallyBelow, 100)).toBe(true);
+    expect(isNoteVisible(notePosition(0, 0.5, 0.6, 90, 100), 100)).toBe(false);
+  });
+
+  it('draws partially entered notes and skips blocks entirely outside the lane', () => {
+    expect(isNoteVisible({ top: -5, bottom: 5 }, 100)).toBe(true);
+    expect(isNoteVisible({ top: -10, bottom: 0 }, 100)).toBe(false);
+    expect(isNoteVisible({ top: 100, bottom: 110 }, 100)).toBe(false);
   });
 
   it('uses the longest sound for a grouped note block', () => {

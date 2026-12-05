@@ -1,4 +1,4 @@
-import type { GameNote, NoteState } from '../types/game';
+import type { GameNote } from '../types/game';
 
 export const WHITE_LANE_COUNT = 7;
 const NOTE_GAP_PX = 3;
@@ -20,11 +20,10 @@ export function notePosition(start: number, duration: number, now: number, lineY
 }
 
 export function isNoteVisible(
-  status: NoteState['status'],
   { top, bottom }: ReturnType<typeof notePosition>,
   laneHeight: number,
 ): boolean {
-  return status === 'pending' && bottom > 0 && top < laneHeight;
+  return bottom > 0 && top < laneHeight;
 }
 
 export function noteDuration(note: GameNote): number {

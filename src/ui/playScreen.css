@@ -60,3 +60,116 @@
   background-color: var(--kf-green);
   color: var(--kf-bg);
 }
+
+.kf-play__stats {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) minmax(4rem, 1fr) max-content max-content;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.4rem;
+}
+
+.kf-play__song {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.kf-play__song .kf-tag {
+  padding: 0.4rem;
+  font-size: 0.58rem;
+  letter-spacing: 0;
+}
+
+.kf-play__song .kf-tag:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kf-play__score .kf-text,
+.kf-play__lives .kf-text {
+  font-size: 0.6rem;
+  white-space: nowrap;
+}
+
+.kf-play__score > :first-child {
+  color: var(--kf-green);
+}
+
+.kf-play__lives > :first-child {
+  color: var(--kf-pink);
+}
+
+.kf-play__progress {
+  display: flex;
+  gap: 1px;
+  min-width: 0;
+  padding: 2px;
+  border: 2px solid var(--kf-white);
+}
+
+.kf-play__progress .kf-segment {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 0.55rem;
+}
+
+.kf-play__progress .kf-segment--current {
+  outline: none;
+}
+
+.kf-play__progress:not([aria-valuenow='100']) .kf-segment--current {
+  background: var(--kf-pink);
+}
+
+.kf-play__lives .kf-segments {
+  display: flex;
+  gap: 2px;
+}
+
+.kf-play__lives .kf-segment {
+  width: 0.55rem;
+  height: 0.75rem;
+}
+
+.kf-play__lane-area {
+  position: relative;
+  min-height: 0;
+}
+
+.kf-play__feedback {
+  position: absolute;
+  inset: 42% 0 auto;
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 2px 2px var(--kf-bg);
+}
+
+.kf-play__feedback > :first-child {
+  font-size: clamp(1rem, 3vw, 1.55rem);
+}
+
+.kf-play__feedback > :last-child {
+  font-size: 0.65rem;
+}
+
+.kf-play__feedback[data-judgment='perfect'] > :first-child {
+  color: var(--kf-green);
+}
+
+.kf-play__feedback[data-judgment='miss'] > :first-child {
+  color: var(--kf-pink);
+}
+
+@media (max-width: 600px) {
+  .kf-play__stats {
+    grid-template-columns: 2rem minmax(0, 1fr) max-content max-content;
+  }
+
+  .kf-play__progress {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

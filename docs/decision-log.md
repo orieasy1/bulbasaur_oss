@@ -4,6 +4,7 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 | Date | Decision | Related issue / PR | Notes |
 |---|---|---|---|
+| 2026-12-05 | Confirmed gameplay judgment, HUD, and result delivery | #26 | See “Gameplay Judgment and HUD.” |
 | 2026-12-05 | Confirmed the built-in song selection layout, preview, and controls | #20 | See “Song Selection.” |
 | 2026-12-04 | Set performance tempos for all five default songs and regenerate them from explicit in-repository note lists | #17 | Preserve pitches and beat timing. See “Default Song Tempos and MIDI Generation.” |
 | 2026-12-04 | Key sounds sustain while the key is held and release when the key is lifted | #25 | Note-off releases only the voices started by that key. Focus loss, a hidden tab, and play session teardown silence all voices. Judgment still uses key-down timing. |
@@ -231,8 +232,6 @@ The original functional specification used 12 keys plus Shift to raise one octav
 
 ### Open Questions
 
-- Fail condition: fail on the 8th miss (matches the 8-life UI) or on the 9th miss ("more than 8 misses" in the specification).
-- Whether a key press with no target note counts as a miss, and whether it affects accuracy.
 - Threshold values for chord complexity and note density in upload validation.
 
 **Status:** Proposed
@@ -251,6 +250,24 @@ The original functional specification used 12 keys plus Shift to raise one octav
 - Each play session exposes `onNoteOn` with an unsubscribe function. It publishes the pitch class and current song-clock time in seconds once per new press, including negative lead-in times and excluding inputs at or after the song ends. MVP tap notes use a note-on event only.
 - Cmd, Ctrl, and Alt combinations are ignored on keydown. Keyup still releases held keys. Window blur, a hidden document, and leaving or finishing the play screen release all held keys.
 
+
+## Gameplay Judgment and HUD
+
+- A key press without a judgment target plays a sound and highlights the key. Score, combo,
+  judgment counts, lives, and accuracy are unaffected. This applies during lead-in as well.
+  A note within the existing judgment window can still be judged before time zero.
+- Judge each key press once and use the chosen note for audio. Input and frame misses update the
+  same note states used for rendering. Both use the same score, combo, counts, and lives path.
+  Note blocks keep falling after judgment and disappear once fully below the lanes. Missed blocks
+  are dimmed for the rest of their fall.
+- Process overdue notes before checking the clock end signal. The eighth Miss triggers failure
+  immediately. Otherwise, the song clock determines completion. Stop frames, input, and audio
+  before delivering the result once. Retry reloads fresh note states and starts a new play state.
+- Show each judgment for 600 ms, replacing it on the next judgment. Use green for Perfect,
+  white for Good, and pink for Miss. Show the white combo label at two or more. Display 24
+  progress cells driven by song time and eight indicators for remaining lives.
+- Pass the summary as `FINISH.result`. The temporary result screen and #28 read
+  `NavState.result`. Leaving the result screen clears the summary. Retry keeps the song ID.
 
 ## Default Song Tempos and MIDI Generation
 

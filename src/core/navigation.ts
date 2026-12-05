@@ -1,3 +1,5 @@
+import type { GameResult } from '../types/game';
+
 /**
  * Screen navigation rules (#14, design doc 16).
  * Pure functions only, so the rules can be tested without a browser.
@@ -8,11 +10,13 @@ export type ScreenId = string; // 'title', 'songSelect', 'play', 'result', ...
 export interface NavState {
   screen: ScreenId;
   songId: string | null; // the song being played, kept for RETRY
+  result?: GameResult; // available on the result screen
 }
 
 export interface NavEvent {
   type: string; // e.g. 'START', 'PLAY_SONG'
   songId?: string; // needed when choosing a song
+  result?: GameResult; // required for FINISH into the result screen
 }
 
 export interface NavRule {
@@ -47,6 +51,10 @@ export function navigate(
 
   const songId = event.songId ?? state.songId;
   if (rule.to === 'play' && !songId) return null; // cannot play without a song
+
+  if (event.type === 'FINISH' && rule.to === 'result') {
+    return event.result ? { screen: rule.to, songId, result: event.result } : null;
+  }
 
   return { screen: rule.to, songId };
 }

@@ -33,7 +33,8 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 | Key sound | #25 | `stopNotes` | `key: number` | `void` | In PR (#25) |
 | Key sound | #25 | `setVolume` | `Settings['volume']` (0–100) | `void` | In PR (#25) |
 | Key sound | #25 | `stopAll` | none | `void` | In PR (#25) |
-| Screen navigation | #14 | TBD | | | Owner to define |
+| Screen navigation | #14 / #26 | `navigate` | `state: NavState, event: NavEvent, rules?: readonly NavRule[]` | `NavState \| null` | Implemented |
+| Gameplay session | #26 | `createPlaySession` | `notes: GameNote[], noteStates: NoteState[]` | Session API described below | Implemented |
 | Built-in song catalog | #20 | `getSongs` | none | `readonly DefaultSong[]` in display order | Implemented |
 | Song data | #20 | `loadSongData` | `id: string, signal: AbortSignal, options?: { allowDevFixture?: boolean }` | `Promise<Result<SongData>>` with `song`, `bpm`, `beatsPerMeasure`, and `beatUnit` | Implemented |
 | Play session loading | #23 / #20 | `loadPlaySong` | `id: string, signal: AbortSignal` | `Promise<Result<{ song: Song; states: NoteState[] }>>` | Implemented |
@@ -43,6 +44,22 @@ credit, BPM, and duration in seconds. Both song selection and the song loader us
 `loadSongData()` in `src/ui/playSong.ts` fetches the MIDI and converts the melody track for both
 screens. `loadPlaySong()` uses that result to create fresh judgment states and retains the
 development fixture fallback.
+
+## Gameplay session and result delivery
+
+- `createPlaySession(notes, noteStates)` initializes a fresh `PlayState` and updates the
+  `NoteState[]` created by `loadPlaySong()` for that play.
+- `getState(): PlayState` returns the current score, combo, counts, and lives.
+- `judgeInput(pitchClass: number, time: number)` returns `{ noteId, judgment }` or `null`.
+  The caller uses the returned note ID for audio. A judgment updates the session state once.
+- `updateFrame(time: number, takeEndSignal: () => boolean): number` applies overdue misses and
+  returns how many misses were counted. It checks the clock's end signal after miss processing
+  if lives remain.
+- `takeResult(): GameResult | null` consumes the summary once. The play screen stops its frame
+  and input handlers, releases audio, and calls `onFinish(result: GameResult)`.
+- The app dispatches `go({ type: 'FINISH', result })`. The transition requires the payload and
+  stores it on `NavState.result` for #28. Leaving the result screen clears the payload.
+  `RETRY` keeps `NavState.songId` and creates a new play screen.
 
 ## Decisions and deferred items
 
