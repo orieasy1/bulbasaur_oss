@@ -17,10 +17,14 @@ describe('navigate (MVP flow)', () => {
     expect(s3).toEqual({ screen: 'result', songId: 'canon', result: summary });
   });
 
-  it('result → title, song select, or retry', () => {
+  it.each([
+    ['TITLE', 'title'],
+    ['SONG_SELECT', 'songSelect'],
+  ])('clears the result payload when leaving with %s', (type, screen) => {
     const result: NavState = { screen: 'result', songId: 'canon', result: summary };
-    expect(navigate(result, { type: 'TITLE' })).toEqual({ screen: 'title', songId: 'canon' });
-    expect(navigate(result, { type: 'SONG_SELECT' })).toEqual({ screen: 'songSelect', songId: 'canon' });
+    const next = navigate(result, { type });
+    expect(next).toEqual({ screen, songId: 'canon' });
+    expect(next).not.toHaveProperty('result');
   });
 
   it('retry starts the same song again', () => {

@@ -23,6 +23,17 @@ it('updates the shared notes and state for a correct key and a wrong key', () =>
   expect(session.getState()).toEqual({ score: 8, combo: 0, lives: 7, counts: { perfect: 1, good: 1, miss: 1 } });
 });
 
+it('removes exactly one life for a wrong key with a pending target in range', () => {
+  const { session, states } = start([note(1, 1)]);
+  expect(session.judgeInput(2, 1)).toEqual({ noteId: 1, judgment: 'miss' });
+  expect(session.getState()).toMatchObject({ lives: 7, counts: { miss: 1 } });
+  expect(states[0].status).toBe('miss');
+
+  expect(session.judgeInput(2, 1.01)).toBeNull();
+  expect(session.updateFrame(1.2, () => false)).toBe(0);
+  expect(session.getState()).toMatchObject({ lives: 7, counts: { miss: 1 } });
+});
+
 it('ignores absent targets during lead-in and play, and judges a first note inside the early window', () => {
   const { session, states } = start([note(1, 0)]);
   expect(session.judgeInput(0, -2)).toBeNull();

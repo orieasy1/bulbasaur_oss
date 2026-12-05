@@ -186,7 +186,9 @@ class PlayScreen extends HTMLElement {
       for (const { note, lane, duration } of blocks) {
         const position = notePosition(note.startTime, duration, time, lineY, lineY / APPROACH_TIME);
         const state = states.get(note.id);
-        if (!state || !isNoteVisible(state.status, position, height)) continue;
+        if (!isNoteVisible(position, height)) continue;
+
+        context.globalAlpha = state?.status === 'miss' ? 0.35 : 1;
 
         context.fillStyle = lane.isBlack ? colors.pink : colors.white;
         context.fillRect(
@@ -197,6 +199,7 @@ class PlayScreen extends HTMLElement {
         );
       }
 
+      context.globalAlpha = 1;
       context.fillStyle = colors.yellow;
       context.fillRect(0, lineY, width, 2);
       this.frame = requestAnimationFrame(draw);

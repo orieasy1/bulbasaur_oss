@@ -258,6 +258,8 @@ The original functional specification used 12 keys plus Shift to raise one octav
   A note within the existing judgment window can still be judged before time zero.
 - Judge each key press once and use the chosen note for audio. Input and frame misses update the
   same note states used for rendering. Both use the same score, combo, counts, and lives path.
+  Note blocks keep falling after judgment and disappear once fully below the lanes. Missed blocks
+  are dimmed for the rest of their fall.
 - Process overdue notes before checking the clock end signal. The eighth Miss triggers failure
   immediately. Otherwise, the song clock determines completion. Stop frames, input, and audio
   before delivering the result once. Retry reloads fresh note states and starts a new play state.
