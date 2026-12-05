@@ -1,9 +1,10 @@
 import { startNotes, stopAll, stopNotes } from '../audio/piano';
 import { createGameClock } from '../core/gameClock';
-import { createNoteStates, judgeKey } from '../core/judgment';
 import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT } from '../core/noteGeometry';
 import { getOutputPitch, octaveOf } from '../core/octave';
 import { createPlayInput } from '../core/playInput';
+import { createPlaySession } from '../core/playSession';
+import type { GameResult } from '../types/game';
 import { renderPlayKeyboard } from './playKeyboard';
 import { loadPlaySong } from './playSong';
 import './playScreen.css';
@@ -13,7 +14,7 @@ const SHOW_NOTE_NAMES = true;
 
 class PlayScreen extends HTMLElement {
   songId = '';
-  onFinish: () => void = () => {};
+  onFinish: (result: GameResult) => void = () => {};
   private load?: AbortController;
   private frame?: number;
   private stopInput?: () => void;
@@ -25,10 +26,14 @@ class PlayScreen extends HTMLElement {
 
   disconnectedCallback() {
     this.load?.abort();
-    this.stopInput?.();
-    this.stopInput = undefined;
+    this.stopSession();
+  }
+
+  private stopSession() {
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     this.frame = undefined;
+    this.stopInput?.();
+    this.stopInput = undefined;
   }
 
   private async play(signal: AbortSignal) {
@@ -62,18 +67,25 @@ class PlayScreen extends HTMLElement {
     canvas.setAttribute('aria-label', `Falling notes for ${song.value.song.title}`);
     const notes = song.value.song.notes;
     const notesById = new Map(notes.map((note) => [note.id, note]));
-    const states = new Map(song.value.states.map((state) => [state.noteId, state]));
+    const noteStates = song.value.states;
+    const states = new Map(noteStates.map((state) => [state.noteId, state]));
+    const session = createPlaySession(notes, noteStates);
+    const finishIfReady = () => {
+      const result = session.takeResult();
+      if (!result) return false;
+      this.stopSession();
+      this.onFinish(result);
+      return true;
+    };
     const blocks = notes.map((note) => ({ note, duration: noteDuration(note), lane: noteLane(note.pitchClass) }));
     const clock = createGameClock(() => performance.now() / 1000, song.value.song.duration, APPROACH_TIME);
 
     const setPressed = renderPlayKeyboard(keyboard, SHOW_NOTE_NAMES);
     const input = createPlayInput(clock, song.value.song.duration);
-    // Track the audio target without updating the play screen’s judgment state.
-    const audioTargets = createNoteStates(notes);
     let lastSoundedOctave: number | null = null;
     const unsubscribeNoteOn = input.onNoteOn((pitchClass, songTime) => {
       setPressed(pitchClass, true);
-      const result = judgeKey(notes, audioTargets, pitchClass, songTime);
+      const result = session.judgeInput(pitchClass, songTime);
       const target = result ? notesById.get(result.noteId) ?? null : null;
       const sounds = target?.pitchClass === pitchClass
         ? target.sounds
@@ -86,6 +98,7 @@ class PlayScreen extends HTMLElement {
       } catch (error) {
         console.warn('Unable to play key sound.', error);
       }
+      finishIfReady();
     });
     const unsubscribeNoteOff = input.onNoteOff((pitchClass) => {
       setPressed(pitchClass, false);
@@ -130,13 +143,11 @@ class PlayScreen extends HTMLElement {
     const colors = { gray: color('gray'), yellow: color('yellow'), white: color('white'), pink: color('pink') };
 
     const draw = () => {
-      if (clock.takeEndSignal()) {
-        this.frame = undefined;
-        this.stopInput?.();
-        this.stopInput = undefined;
-        this.onFinish();
-        return;
-      }
+      if (this.frame === undefined) return;
+      this.frame = undefined;
+      const time = clock.now();
+      session.updateFrame(time, clock.takeEndSignal);
+      if (finishIfReady()) return;
 
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
@@ -150,7 +161,6 @@ class PlayScreen extends HTMLElement {
 
       const laneWidth = width / WHITE_LANE_COUNT;
       const lineY = height * 0.9;
-      const time = clock.now();
       context.fillStyle = colors.gray;
       for (let lane = 1; lane < WHITE_LANE_COUNT; lane++) {
         context.fillRect(lane * laneWidth, 0, 1, height);
@@ -182,7 +192,7 @@ class PlayScreen extends HTMLElement {
 
 customElements.define('keyfall-play-screen', PlayScreen);
 
-export function createPlayScreen(songId: string, onFinish: () => void): HTMLElement {
+export function createPlayScreen(songId: string, onFinish: (result: GameResult) => void): HTMLElement {
   const screen = new PlayScreen();
   screen.className = 'kf-play';
   screen.songId = songId;

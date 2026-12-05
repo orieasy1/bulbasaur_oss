@@ -199,3 +199,32 @@ test('starts a correct group at its original velocities and remembers its highes
     screen.disconnectedCallback();
   }
 });
+
+test('cleans up audio and input before reporting a frame failure once', async () => {
+  const notes: GameNote[] = Array.from({ length: 8 }, (_, index) => ({
+    id: index + 1,
+    startTime: index,
+    pitchClass: 0,
+    key: 'KeyA',
+    sounds: [{ pitch: 60, duration: 0.5, velocity: 1 }],
+  }));
+  const finish = vi.fn(() => {
+    expect(audio.stopAll).toHaveBeenCalledOnce();
+    key('keydown', 'KeyS');
+    expect(audio.startNotes).toHaveBeenCalledOnce();
+  });
+  const screen = await mount(notes, finish, 8);
+  try {
+    key('keydown', 'KeyA');
+    vi.mocked(performance.now).mockReturnValue(10000);
+    const draw = requestFrame.mock.lastCall?.[0];
+    draw?.();
+    draw?.();
+    expect(finish).toHaveBeenCalledExactlyOnceWith({
+      outcome: 'fail', score: 0, accuracy: 0, counts: { perfect: 0, good: 0, miss: 8 },
+    });
+    expect(audio.stopAll).toHaveBeenCalledOnce();
+  } finally {
+    screen.disconnectedCallback();
+  }
+});
