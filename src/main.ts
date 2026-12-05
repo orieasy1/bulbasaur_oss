@@ -1,9 +1,11 @@
 import './style.css';
 
+import { initAudio } from './audio/piano';
 import { createScreenManager } from './ui/screenManager';
 
 import { createTitleScreen } from './ui/titleScreen';
 import { createPlayScreen } from './ui/playScreen';
+import { DEFAULT_SONGS } from './ui/playSong';
 
 /**
  * Empty screens for the MVP flow (#14).
@@ -28,14 +30,25 @@ const root = document.querySelector<HTMLDivElement>('#app');
 if (root) {
   const app = createScreenManager(root);
 
-  app.register('title', ({ go }) => createTitleScreen({ onStart: () => go({ type: 'START' }) }));
+  app.register('title', ({ go }) => {
+    let starting = false;
+    return createTitleScreen({
+      onStart: () => {
+        if (starting) return;
+        starting = true;
+        void initAudio().then((result) => {
+          if (!result.ok) console.warn(result.reason);
+          go({ type: 'START' });
+        });
+      },
+    });
+  });
 
   app.register('songSelect', ({ go }) =>
-    placeholder('SONG SELECT', [
-      ['PLAY TWINKLE TWINKLE', () => go({ type: 'PLAY_SONG', songId: 'twinkle' })],
-      ['PLAY JINGLE BELLS', () => go({ type: 'PLAY_SONG', songId: 'jingle-bells' })],
-      ['PLAY ODE TO JOY', () => go({ type: 'PLAY_SONG', songId: 'ode-to-joy' })],
-    ]),
+    placeholder('SONG SELECT', Array.from(DEFAULT_SONGS, ([songId, { title }]) => [
+      `PLAY ${title.toUpperCase()}`,
+      () => go({ type: 'PLAY_SONG', songId }),
+    ])),
   );
 
   app.register('play', ({ state, go }) =>

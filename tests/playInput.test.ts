@@ -58,4 +58,35 @@ describe('play input', () => {
     expect(input.releaseAll()).toEqual([]);
     expect(input.press(koreanKey)).toBe(0);
   });
+
+  it('notifies note-off subscribers only for a held mapped key', () => {
+    const input = createPlayInput({ now: () => 0 }, 5);
+    const noteOff = vi.fn();
+    const unsubscribe = input.onNoteOff(noteOff);
+
+    input.press({ code: 'KeyA', repeat: false });
+    input.release('Space');
+    input.release('KeyW');
+    input.release('KeyA');
+    input.release('KeyA');
+    expect(noteOff.mock.calls).toEqual([[0]]);
+
+    unsubscribe();
+    input.press({ code: 'KeyW', repeat: false });
+    input.release('KeyW');
+    expect(noteOff.mock.calls).toEqual([[0]]);
+  });
+
+  it('emits one note-off per held key on the bulk release used by blur and tab hiding', () => {
+    const input = createPlayInput({ now: () => 0 }, 5);
+    const noteOff = vi.fn();
+    input.onNoteOff(noteOff);
+
+    input.press({ code: 'KeyA', repeat: false });
+    input.press({ code: 'KeyW', repeat: false });
+    expect(input.releaseAll()).toEqual([0, 1]);
+    input.release('KeyA');
+    input.releaseAll();
+    expect(noteOff.mock.calls).toEqual([[0], [1]]);
+  });
 });

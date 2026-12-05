@@ -1,5 +1,8 @@
+import { startNotes, stopAll, stopNotes } from '../audio/piano';
 import { createGameClock } from '../core/gameClock';
+import { createNoteStates, judgeKey } from '../core/judgment';
 import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT } from '../core/noteGeometry';
+import { getOutputPitch, octaveOf } from '../core/octave';
 import { createPlayInput } from '../core/playInput';
 import { renderPlayKeyboard } from './playKeyboard';
 import { loadPlaySong } from './playSong';
@@ -58,17 +61,49 @@ class PlayScreen extends HTMLElement {
     status.remove();
     canvas.setAttribute('aria-label', `Falling notes for ${song.value.song.title}`);
     const notes = song.value.song.notes;
+    const notesById = new Map(notes.map((note) => [note.id, note]));
     const states = new Map(song.value.states.map((state) => [state.noteId, state]));
     const blocks = notes.map((note) => ({ note, duration: noteDuration(note), lane: noteLane(note.pitchClass) }));
     const clock = createGameClock(() => performance.now() / 1000, song.value.song.duration, APPROACH_TIME);
 
     const setPressed = renderPlayKeyboard(keyboard, SHOW_NOTE_NAMES);
     const input = createPlayInput(clock, song.value.song.duration);
-    const unsubscribe = input.onNoteOn((pitchClass) => setPressed(pitchClass, true));
+    // Track the audio target without updating the play screen’s judgment state.
+    const audioTargets = createNoteStates(notes);
+    let lastSoundedOctave: number | null = null;
+    const unsubscribeNoteOn = input.onNoteOn((pitchClass, songTime) => {
+      setPressed(pitchClass, true);
+      const result = judgeKey(notes, audioTargets, pitchClass, songTime);
+      const target = result ? notesById.get(result.noteId) ?? null : null;
+      const sounds = target?.pitchClass === pitchClass
+        ? target.sounds
+        : [{ pitch: getOutputPitch(pitchClass, target, lastSoundedOctave), velocity: 1 }];
+
+      try {
+        if (startNotes(pitchClass, sounds)) {
+          lastSoundedOctave = octaveOf(Math.max(...sounds.map(({ pitch }) => pitch)));
+        }
+      } catch (error) {
+        console.warn('Unable to play key sound.', error);
+      }
+    });
+    const unsubscribeNoteOff = input.onNoteOff((pitchClass) => {
+      setPressed(pitchClass, false);
+      try {
+        stopNotes(pitchClass);
+      } catch (error) {
+        console.warn('Unable to stop key sound.', error);
+      }
+    });
     const inputListeners = new AbortController();
 
     const releaseAll = () => {
-      for (const pitchClass of input.releaseAll()) setPressed(pitchClass, false);
+      try {
+        stopAll();
+      } catch (error) {
+        console.warn('Unable to stop key sounds.', error);
+      }
+      input.releaseAll();
     };
 
     window.addEventListener('keydown', (event) => {
@@ -76,8 +111,7 @@ class PlayScreen extends HTMLElement {
       input.press(event);
     }, { signal: inputListeners.signal });
     window.addEventListener('keyup', (event) => {
-      const pitchClass = input.release(event.code);
-      if (pitchClass !== null) setPressed(pitchClass, false);
+      input.release(event.code);
     }, { signal: inputListeners.signal });
     window.addEventListener('blur', releaseAll, { signal: inputListeners.signal });
     document.addEventListener('visibilitychange', () => {
@@ -87,7 +121,8 @@ class PlayScreen extends HTMLElement {
     this.stopInput = () => {
       inputListeners.abort();
       releaseAll();
-      unsubscribe();
+      unsubscribeNoteOn();
+      unsubscribeNoteOff();
     };
 
     const theme = getComputedStyle(canvas);

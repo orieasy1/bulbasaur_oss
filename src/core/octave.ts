@@ -20,17 +20,16 @@ function highestPitch(note: GameNote): number {
  * A correct key does not use this: it plays the original sounds of the target note.
  *
  * - target: the note chosen by the judgment logic, or null if there is none
- * - lastTarget: the last note that was a target, or null if there has been none yet.
- *   The caller keeps it. It is used only when target is null.
+ * - lastSoundedOctave: the octave of the highest pitch started by the previous
+ *   sounding key press. It is used only when target is null.
  * - octave of a grouped note: the octave of its highest sound (design doc 7.1)
- * - no target and no last target: octave 4 (design doc 5.4)
+ * - no target and no previous sound: octave 4 (design doc 5.4)
  * - a result above 127 is lowered by one octave
  *
  * @param inputPitchClass the pressed key as a pitch class, integer 0-11
  */
-export function getOutputPitch(inputPitchClass: number, target: GameNote | null, lastTarget: GameNote | null): number {
-  const reference = target ?? lastTarget;
-  const octave = reference === null ? DEFAULT_OCTAVE : octaveOf(highestPitch(reference));
+export function getOutputPitch(inputPitchClass: number, target: GameNote | null, lastSoundedOctave: number | null): number {
+  const octave = target ? octaveOf(highestPitch(target)) : (lastSoundedOctave ?? DEFAULT_OCTAVE);
   const pitch = 12 * (octave + 1) + inputPitchClass;
   return pitch > 127 ? pitch - 12 : pitch;
 }
