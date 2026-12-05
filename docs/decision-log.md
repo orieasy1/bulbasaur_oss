@@ -4,6 +4,7 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 | Date | Decision | Related issue / PR | Notes |
 |---|---|---|---|
+| 2026-12-05 | Confirmed result screen copy, judgment bars, and accuracy display | #28 | See “Result Screen Display.” |
 | 2026-12-05 | Confirmed gameplay judgment, HUD, and result delivery | #26 | See “Gameplay Judgment and HUD.” |
 | 2026-12-05 | Confirmed the built-in song selection layout, preview, and controls | #20 | See “Song Selection.” |
 | 2026-12-04 | Set performance tempos for all five default songs and regenerate them from explicit in-repository note lists | #17 | Preserve pitches and beat timing. See “Default Song Tempos and MIDI Generation.” |
@@ -250,6 +251,17 @@ The original functional specification used 12 keys plus Shift to raise one octav
 - Each play session exposes `onNoteOn` with an unsubscribe function. It publishes the pitch class and current song-clock time in seconds once per new press, including negative lead-in times and excluding inputs at or after the song ends. MVP tap notes use a note-on event only.
 - Cmd, Ctrl, and Alt combinations are ignored on keydown. Keyup still releases held keys. Window blur, a hidden document, and leaving or finishing the play screen release all held keys.
 
+
+## Result Screen Display
+
+- Use the built-in title for the navigation song ID. If the result is missing, display an
+  unavailable message with TITLE and SONG SELECT actions.
+- FAIL displays “Ended after 8 misses.” and “Here is your record up to that point.”
+- Show each judgment as a share of recorded judgments, including only judgments made before
+  failure. Multiply each share by ten and round once to get the number of filled cells. Fill
+  at least one cell for a positive count and none for zero. Place the exact count beside each bar.
+- Display the supplied accuracy with one decimal place. An empty record has three empty bars,
+  zero counts, and 0.0% accuracy.
 
 ## Gameplay Judgment and HUD
 
