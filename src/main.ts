@@ -5,11 +5,10 @@ import { createScreenManager } from './ui/screenManager';
 
 import { createTitleScreen } from './ui/titleScreen';
 import { createPlayScreen } from './ui/playScreen';
-import { DEFAULT_SONGS } from './ui/playSong';
+import { createSongSelectScreen } from './ui/songSelectScreen';
 
 /**
- * Empty screens for the MVP flow (#14).
- * #20 (song select) and #28 (result) replace them with real screens.
+ * Temporary result screen for the MVP flow (#14), pending #28.
  */
 function placeholder(title: string, buttons: [label: string, onClick: () => void][]): HTMLElement {
   const screen = document.createElement('section');
@@ -44,12 +43,7 @@ if (root) {
     });
   });
 
-  app.register('songSelect', ({ go }) =>
-    placeholder('SONG SELECT', Array.from(DEFAULT_SONGS, ([songId, { title }]) => [
-      `PLAY ${title.toUpperCase()}`,
-      () => go({ type: 'PLAY_SONG', songId }),
-    ])),
-  );
+  app.register('songSelect', createSongSelectScreen);
 
   app.register('play', ({ state, go }) =>
     createPlayScreen(state.songId ?? '', () => go({ type: 'FINISH' })),

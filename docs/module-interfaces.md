@@ -34,6 +34,15 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 | Key sound | #25 | `setVolume` | `Settings['volume']` (0–100) | `void` | In PR (#25) |
 | Key sound | #25 | `stopAll` | none | `void` | In PR (#25) |
 | Screen navigation | #14 | TBD | | | Owner to define |
+| Built-in song catalog | #20 | `getSongs` | none | `readonly DefaultSong[]` in display order | Implemented |
+| Song data | #20 | `loadSongData` | `id: string, signal: AbortSignal, options?: { allowDevFixture?: boolean }` | `Promise<Result<SongData>>` with `song`, `bpm`, `beatsPerMeasure`, and `beatUnit` | Implemented |
+| Play session loading | #23 / #20 | `loadPlaySong` | `id: string, signal: AbortSignal` | `Promise<Result<{ song: Song; states: NoteState[] }>>` | Implemented |
+
+`getSongs()` in `src/core/defaultSongs.ts` provides the ID, title, file name, melody track, composer
+credit, BPM, and duration in seconds. Both song selection and the song loader use this catalog.
+`loadSongData()` in `src/ui/playSong.ts` fetches the MIDI and converts the melody track for both
+screens. `loadPlaySong()` uses that result to create fresh judgment states and retains the
+development fixture fallback.
 
 ## Decisions and deferred items
 
