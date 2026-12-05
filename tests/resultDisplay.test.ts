@@ -25,9 +25,9 @@ it('shows the failure title, fail style, and two-line message', () => {
 });
 
 it.each([
-  { result: complete, fills: [8, 2, 1] },
+  { result: complete, fills: [8, 1, 1] },
   { result: fail, fills: [7, 2, 1] },
-])('matches the $result.outcome design proportions and exact counts', ({ result, fills }) => {
+])('rounds the $result.outcome example proportions and preserves exact counts', ({ result, fills }) => {
   const { rows } = createResultDisplay(result, 'twinkle');
   expect(rows.map(({ judgment }) => judgment)).toEqual(['perfect', 'good', 'miss']);
   expect(rows.map(({ count }) => count)).toEqual(Object.values(result.counts));
@@ -38,8 +38,8 @@ it.each([
   { counts: { perfect: 0, good: 0, miss: 0 }, fills: [0, 0, 0] },
   { counts: { perfect: 199, good: 1, miss: 0 }, fills: [10, 1, 0] },
   { counts: { perfect: 1, good: 0, miss: 0 }, fills: [10, 0, 0] },
-  { counts: { perfect: 856, good: 144, miss: 0 }, fills: [9, 1, 0] },
-  { counts: { perfect: 855, good: 145, miss: 0 }, fills: [9, 2, 0] },
+  { counts: { perfect: 851, good: 149, miss: 0 }, fills: [9, 1, 0] },
+  { counts: { perfect: 850, good: 150, miss: 0 }, fills: [9, 2, 0] },
 ])('rounds and clamps the bars for $counts', ({ counts, fills }) => {
   const display = createResultDisplay({ ...complete, score: 0, accuracy: 0, counts }, null);
   expect(display.rows.map(({ count }) => count)).toEqual(Object.values(counts));

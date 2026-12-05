@@ -258,8 +258,8 @@ The original functional specification used 12 keys plus Shift to raise one octav
   unavailable message with TITLE and SONG SELECT actions.
 - FAIL displays “Ended after 8 misses.” and “Here is your record up to that point.”
 - Show each judgment as a share of recorded judgments, including only judgments made before
-  failure. Round to a whole percent first, then to the nearest of ten cells. Fill at least
-  one cell for a positive count and none for zero. Place the exact count beside each bar.
+  failure. Multiply each share by ten and round once to get the number of filled cells. Fill
+  at least one cell for a positive count and none for zero. Place the exact count beside each bar.
 - Display the supplied accuracy with one decimal place. An empty record has three empty bars,
   zero counts, and 0.0% accuracy.
 

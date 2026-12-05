@@ -21,9 +21,7 @@ export function createResultDisplay(result: GameResult, songId: string | null) {
     accuracy: `${accuracy.toFixed(1)}%`,
     rows: JUDGMENTS.map((judgment) => {
       const count = counts[judgment];
-      // Round the share to a whole percent first to match the design examples.
-      const percent = total === 0 ? 0 : Math.round(count * 100 / total);
-      const filled = count === 0 ? 0 : Math.max(1, Math.round(percent / 10));
+      const filled = count === 0 ? 0 : Math.max(1, Math.round(count / total * RESULT_BAR_CELLS));
       return { judgment, count, filled };
     }),
   };
