@@ -4,7 +4,8 @@ import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT }
 import { getOutputPitch, octaveOf } from '../core/octave';
 import { createPlayInput } from '../core/playInput';
 import { createPlaySession } from '../core/playSession';
-import type { GameResult } from '../types/game';
+import type { GameResult, Judgment } from '../types/game';
+import { createPlayHud } from './playHud';
 import { renderPlayKeyboard } from './playKeyboard';
 import { loadPlaySong } from './playSong';
 import './playScreen.css';
@@ -41,6 +42,9 @@ class PlayScreen extends HTMLElement {
     hud.className = 'kf-play__hud';
     const canvas = document.createElement('canvas');
     canvas.className = 'kf-play__lanes';
+    const lanes = document.createElement('div');
+    lanes.className = 'kf-play__lane-area';
+    lanes.append(canvas);
     const keyboard = document.createElement('div');
     keyboard.className = 'kf-play__keyboard';
 
@@ -48,7 +52,7 @@ class PlayScreen extends HTMLElement {
     status.setAttribute('role', 'status');
     status.textContent = 'Loading song…';
     hud.append(status);
-    this.replaceChildren(hud, canvas, keyboard);
+    this.replaceChildren(hud, lanes, keyboard);
 
     const context = canvas.getContext('2d');
     if (!context) {
@@ -70,6 +74,17 @@ class PlayScreen extends HTMLElement {
     const noteStates = song.value.states;
     const states = new Map(noteStates.map((state) => [state.noteId, state]));
     const session = createPlaySession(notes, noteStates);
+    const playHud = createPlayHud(song.value.song.title, song.value.song.duration);
+    hud.append(playHud.element);
+    lanes.append(playHud.feedback);
+    playHud.updateState(session.getState());
+    playHud.updateTime(0);
+
+    const showJudgment = (judgment: Judgment, time: number) => {
+      const state = session.getState();
+      playHud.updateState(state);
+      playHud.showJudgment(judgment, state.combo, time);
+    };
     const finishIfReady = () => {
       const result = session.takeResult();
       if (!result) return false;
@@ -98,6 +113,7 @@ class PlayScreen extends HTMLElement {
       } catch (error) {
         console.warn('Unable to play key sound.', error);
       }
+      if (result) showJudgment(result.judgment, songTime);
       finishIfReady();
     });
     const unsubscribeNoteOff = input.onNoteOff((pitchClass) => {
@@ -146,7 +162,8 @@ class PlayScreen extends HTMLElement {
       if (this.frame === undefined) return;
       this.frame = undefined;
       const time = clock.now();
-      session.updateFrame(time, clock.takeEndSignal);
+      if (session.updateFrame(time, clock.takeEndSignal) > 0) showJudgment('miss', time);
+      playHud.updateTime(time);
       if (finishIfReady()) return;
 
       const width = canvas.clientWidth;
