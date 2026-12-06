@@ -1,9 +1,10 @@
-import { startNotes, stopAll, stopNotes } from '../audio/piano';
+import { setVolume, startNotes, stopAll, stopNotes } from '../audio/piano';
 import { createGameClock } from '../core/gameClock';
 import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT } from '../core/noteGeometry';
 import { getOutputPitch, octaveOf } from '../core/octave';
 import { createPlayInput } from '../core/playInput';
 import { createPlaySession } from '../core/playSession';
+import { getSettings } from '../storage/settings';
 import type { GameResult, Judgment } from '../types/game';
 import { createPlayHud } from './playHud';
 import { renderPlayKeyboard } from './playKeyboard';
@@ -11,7 +12,6 @@ import { loadPlaySong } from './playSong';
 import './playScreen.css';
 
 const APPROACH_TIME = 2;
-const SHOW_NOTE_NAMES = true;
 
 class PlayScreen extends HTMLElement {
   songId = '';
@@ -95,7 +95,13 @@ class PlayScreen extends HTMLElement {
     const blocks = notes.map((note) => ({ note, duration: noteDuration(note), lane: noteLane(note.pitchClass) }));
     const clock = createGameClock(() => performance.now() / 1000, song.value.song.duration, APPROACH_TIME);
 
-    const setPressed = renderPlayKeyboard(keyboard, SHOW_NOTE_NAMES);
+    const settings = getSettings();
+    try {
+      setVolume(settings.volume);
+    } catch (error) {
+      console.warn('Unable to apply the saved volume.', error);
+    }
+    const setPressed = renderPlayKeyboard(keyboard, settings.showNoteNames);
     const input = createPlayInput(clock, song.value.song.duration);
     let lastSoundedOctave: number | null = null;
     const unsubscribeNoteOn = input.onNoteOn((pitchClass, songTime) => {
