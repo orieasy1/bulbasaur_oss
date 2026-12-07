@@ -2,10 +2,11 @@ import { setVolume, startNotes, stopAll, stopNotes } from '../audio/piano';
 import { createGameClock } from '../core/gameClock';
 import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT } from '../core/noteGeometry';
 import { getOutputPitch, octaveOf } from '../core/octave';
+import { formatSpeed } from '../core/playbackSpeed';
 import { createPlayInput } from '../core/playInput';
 import { createPlaySession } from '../core/playSession';
 import { getSettings } from '../storage/settings';
-import type { GameResult, Judgment } from '../types/game';
+import type { GameResult, Judgment, PlaybackSpeed } from '../types/game';
 import { createPlayHud } from './playHud';
 import { renderPlayKeyboard } from './playKeyboard';
 import { loadPlaySong } from './playSong';
@@ -15,6 +16,7 @@ const APPROACH_TIME = 2;
 
 class PlayScreen extends HTMLElement {
   songId = '';
+  speed: PlaybackSpeed = 1;
   onFinish: (result: GameResult) => void = () => {};
   private load?: AbortController;
   private frame?: number;
@@ -73,9 +75,13 @@ class PlayScreen extends HTMLElement {
     const notesById = new Map(notes.map((note) => [note.id, note]));
     const noteStates = song.value.states;
     const states = new Map(noteStates.map((state) => [state.noteId, state]));
-    const session = createPlaySession(notes, noteStates);
+    const session = createPlaySession(notes, noteStates, this.speed);
     const playHud = createPlayHud(song.value.song.title, song.value.song.duration);
     hud.append(playHud.element);
+    const speedLabel = document.createElement('span');
+    speedLabel.className = 'kf-play__speed';
+    speedLabel.textContent = formatSpeed(this.speed);
+    hud.append(speedLabel);
     lanes.append(playHud.feedback);
     playHud.updateState(session.getState());
     playHud.updateTime(0);
@@ -93,7 +99,12 @@ class PlayScreen extends HTMLElement {
       return true;
     };
     const blocks = notes.map((note) => ({ note, duration: noteDuration(note), lane: noteLane(note.pitchClass) }));
-    const clock = createGameClock(() => performance.now() / 1000, song.value.song.duration, APPROACH_TIME);
+    const clock = createGameClock(
+      () => performance.now() / 1000,
+      song.value.song.duration,
+      APPROACH_TIME,
+      this.speed,
+    );
 
     const settings = getSettings();
     try {
@@ -218,10 +229,15 @@ class PlayScreen extends HTMLElement {
 
 customElements.define('keyfall-play-screen', PlayScreen);
 
-export function createPlayScreen(songId: string, onFinish: (result: GameResult) => void): HTMLElement {
+export function createPlayScreen(
+  songId: string,
+  onFinish: (result: GameResult) => void,
+  speed: PlaybackSpeed = 1,
+): HTMLElement {
   const screen = new PlayScreen();
   screen.className = 'kf-play';
   screen.songId = songId;
+  screen.speed = speed;
   screen.onFinish = onFinish;
   return screen;
 }
