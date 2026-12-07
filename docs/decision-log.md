@@ -4,6 +4,7 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 | Date | Decision | Related issue / PR | Notes |
 |---|---|---|---|
+| 2026-12-07 | Judgment windows stay fixed in real time at every playback speed (song-time difference ÷ speed) | #43 | Agreed in PR review |
 | 2026-12-05 | Confirmed gameplay judgment, HUD, and result delivery | #26 | See “Gameplay Judgment and HUD.” |
 | 2026-12-05 | Confirmed the built-in song selection layout, preview, and controls | #20 | See “Song Selection.” |
 | 2026-12-04 | Set performance tempos for all five default songs and regenerate them from explicit in-repository note lists | #17 | Preserve pitches and beat timing. See “Default Song Tempos and MIDI Generation.” |
