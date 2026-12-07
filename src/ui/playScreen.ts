@@ -5,10 +5,10 @@ import { getOutputPitch, octaveOf } from '../core/octave';
 import { formatSpeed } from '../core/playbackSpeed';
 import { createPlayInput } from '../core/playInput';
 import { createPlaySession } from '../core/playSession';
-import { getSettings } from '../storage/settings';
+import { getSettings, onSettingsChange } from '../storage/settings';
 import type { GameResult, Judgment, PlaybackSpeed } from '../types/game';
 import { createPlayHud } from './playHud';
-import { renderPlayKeyboard } from './playKeyboard';
+import { renderPlayKeyboard, setNoteNamesVisible } from './playKeyboard';
 import { loadPlaySong } from './playSong';
 import './playScreen.css';
 
@@ -113,6 +113,9 @@ class PlayScreen extends HTMLElement {
       console.warn('Unable to apply the saved volume.', error);
     }
     const setPressed = renderPlayKeyboard(keyboard, settings.showNoteNames);
+    const stopWatchingSettings = onSettingsChange((next) => {
+      setNoteNamesVisible(keyboard, next.showNoteNames);
+    });
     const input = createPlayInput(clock, song.value.song.duration);
     let lastSoundedOctave: number | null = null;
     const unsubscribeNoteOn = input.onNoteOn((pitchClass, songTime) => {
@@ -169,6 +172,7 @@ class PlayScreen extends HTMLElement {
       releaseAll();
       unsubscribeNoteOn();
       unsubscribeNoteOff();
+      stopWatchingSettings();
     };
 
     const theme = getComputedStyle(canvas);
