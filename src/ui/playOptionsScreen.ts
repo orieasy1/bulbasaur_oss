@@ -22,6 +22,7 @@ import {
   createToggle,
 } from './components';
 import type { ScreenContext } from './screenManager';
+import { openSettings } from './settingsOverlay';
 import './playOptionsScreen.css';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) {
@@ -139,16 +140,16 @@ export function createPlayOptionsScreen({ state, go }: ScreenContext): HTMLEleme
     },
   });
 
-  const noteNames = createToggle({
-    on: settings.showNoteNames,
-    onChange: (on) => {
-      const saved = saveSettings({ showNoteNames: on });
-      if (!saved.ok) console.warn(saved.reason);
-      const next = createKeyGuide(on);
-      keys.replaceWith(next);
-      keys = next;
-    },
-  });
+  let showNoteNames = settings.showNoteNames;
+  const changeNoteNames = (on: boolean) => {
+    showNoteNames = on;
+    const saved = saveSettings({ showNoteNames: on });
+    if (!saved.ok) console.warn(saved.reason);
+    const next = createKeyGuide(on);
+    keys.replaceWith(next);
+    keys = next;
+  };
+  let noteNames = createToggle({ on: showNoteNames, onChange: changeNoteNames });
   const noteNamesText = element('div', 'kf-options__note-names');
   noteNamesText.append(
     element('span', 'kf-options__label', 'NOTE NAMES'),
@@ -156,6 +157,22 @@ export function createPlayOptionsScreen({ state, go }: ScreenContext): HTMLEleme
   );
   const noteNamesRow = element('div', 'kf-options__note-row');
   noteNamesRow.append(noteNamesText, noteNames);
+
+  // The settings overlay (#29) changes the same values, so read them again when it closes
+  const refreshFromSettings = () => {
+    const latest = getSettings();
+    volume = latest.volume;
+    volumeBar.setFilled(volumeCells(volume));
+    volumeValue.textContent = String(volume);
+    if (latest.showNoteNames === showNoteNames) return;
+    showNoteNames = latest.showNoteNames;
+    const nextToggle = createToggle({ on: showNoteNames, onChange: changeNoteNames });
+    noteNames.replaceWith(nextToggle);
+    noteNames = nextToggle;
+    const nextKeys = createKeyGuide(showNoteNames);
+    keys.replaceWith(nextKeys);
+    keys = nextKeys;
+  };
 
   const speedGroup = element('div', 'kf-options__control');
   speedGroup.append(
@@ -179,6 +196,19 @@ export function createPlayOptionsScreen({ state, go }: ScreenContext): HTMLEleme
     createButton('START PLAY', { onClick: () => go({ type: 'START_PLAY', speed }) }),
   );
 
-  screen.append(header, panels, actions, createSettingsButton()); // settings: #29
+  // Settings open as an overlay on this screen (#29); closing it refreshes the values and returns the focus
+  const settingsButton = createSettingsButton({
+    disabled: false,
+    onClick: () => {
+      openSettings({
+        onClose: () => {
+          refreshFromSettings();
+          settingsButton.focus();
+        },
+      });
+    },
+  });
+
+  screen.append(header, panels, actions, settingsButton);
   return screen;
 }
