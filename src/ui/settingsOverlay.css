@@ -1,0 +1,32 @@
+/* Use the same pixel font as the rest of the game for the title and the labels. */
+.kf-settings,
+.kf-settings .kf-title,
+.kf-settings .kf-tag,
+.kf-settings .kf-text {
+  font-family: var(--kf-font);
+}
+
+.kf-settings {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.kf-settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: min(480px, 100%);
+}
+
+.kf-settings__value {
+  min-width: 3ch;
+  text-align: right;
+}
+
+.kf-settings__actions {
+  display: flex;
+  gap: 16px;
+}
