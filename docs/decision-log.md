@@ -4,6 +4,7 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 | Date | Decision | Related issue / PR | Notes |
 |---|---|---|---|
+| 2026-12-07 | START OVER on the pause screen restarts the same song from the beginning (like RETRY); the pause screen is an overlay on the play screen | #27 | Agreed in PR review |
 | 2026-12-07 | Judgment windows stay fixed in real time at every playback speed (song-time difference ÷ speed) | #43 | Agreed in PR review |
 | 2026-12-05 | Confirmed result screen copy, judgment bars, and accuracy display | #28 | See “Result Screen Display.” |
 | 2026-12-05 | Confirmed gameplay judgment, HUD, and result delivery | #26 | See “Gameplay Judgment and HUD.” |
