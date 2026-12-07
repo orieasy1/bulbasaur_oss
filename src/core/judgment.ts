@@ -1,6 +1,6 @@
 import type { GameNote, Judgment, NoteState } from '../types/game';
 
-/** Judgment windows in seconds (design doc 3.2, 12.1) */
+/** Judgment windows in seconds of real time (design doc 3.2, 12.1) */
 export const PERFECT_WINDOW_SEC = 0.07;
 export const GOOD_WINDOW_SEC = 0.15;
 
@@ -10,8 +10,14 @@ export const GOOD_WINDOW_SEC = 0.15;
  */
 const toMs = (seconds: number) => Math.round(seconds * 1000);
 
-export function judgeTiming(inputTime: number, noteTime: number): Judgment {
-  const deltaMs = Math.abs(toMs(inputTime - noteTime));
+/**
+ * Song-time difference → real-time milliseconds (#43).
+ * At 2x speed, 0.14 song seconds pass in 0.07 real seconds, so the windows stay the same for the player.
+ */
+const realMs = (songDelta: number, speed: number) => Math.abs(toMs(songDelta / speed));
+
+export function judgeTiming(inputTime: number, noteTime: number, speed = 1): Judgment {
+  const deltaMs = realMs(inputTime - noteTime, speed);
   if (deltaMs <= toMs(PERFECT_WINDOW_SEC)) return 'perfect';
   if (deltaMs <= toMs(GOOD_WINDOW_SEC)) return 'good';
   return 'miss';
@@ -24,20 +30,22 @@ export function createNoteStates(notes: GameNote[]): NoteState[] {
 
 /**
  * Judges one key press and updates `states`.
- * Target rule (proposed, to be confirmed in review):
+ * Target rule (confirmed in PR #38):
  *   1. nearest pending note with the same pitch class within ±150 ms → judged by timing
  *   2. otherwise nearest pending note within ±150 ms → wrong-key Miss
  *   3. otherwise no target → returns null
+ * Windows are in real time, so `speed` converts the song-time difference (#43).
  */
 export function judgeKey(
   notes: GameNote[],
   states: NoteState[],
   pitchClass: number,
   inputTime: number,
+  speed = 1,
 ): { noteId: number; judgment: Judgment } | null {
   const pending = new Set(states.filter((s) => s.status === 'pending').map((s) => s.noteId));
   const candidates = notes.filter(
-    (n) => pending.has(n.id) && Math.abs(toMs(inputTime - n.startTime)) <= toMs(GOOD_WINDOW_SEC),
+    (n) => pending.has(n.id) && realMs(inputTime - n.startTime, speed) <= toMs(GOOD_WINDOW_SEC),
   );
   if (candidates.length === 0) return null;
 
@@ -48,7 +56,7 @@ export function judgeKey(
   let result: { noteId: number; judgment: Judgment };
   if (sameClass.length > 0) {
     const target = nearest(sameClass);
-    result = { noteId: target.id, judgment: judgeTiming(inputTime, target.startTime) };
+    result = { noteId: target.id, judgment: judgeTiming(inputTime, target.startTime, speed) };
   } else {
     result = { noteId: nearest(candidates).id, judgment: 'miss' }; // wrong key
   }
@@ -57,12 +65,12 @@ export function judgeKey(
   return result;
 }
 
-/** Marks pending notes that passed the judgment line by more than 150 ms as Miss. Returns their ids. */
-export function collectMissed(notes: GameNote[], states: NoteState[], gameTime: number): number[] {
+/** Marks pending notes that passed the judgment line by more than 150 ms (real time) as Miss. Returns their ids. */
+export function collectMissed(notes: GameNote[], states: NoteState[], gameTime: number, speed = 1): number[] {
   const missed: number[] = [];
   for (const note of notes) {
     const state = states.find((s) => s.noteId === note.id);
-    if (state?.status === 'pending' && toMs(gameTime - note.startTime) > toMs(GOOD_WINDOW_SEC)) {
+    if (state?.status === 'pending' && toMs((gameTime - note.startTime) / speed) > toMs(GOOD_WINDOW_SEC)) {
       state.status = 'miss';
       missed.push(note.id);
     }
