@@ -6,6 +6,11 @@
   font-family: var(--kf-font);
 }
 
+/* Above the pause screen (z-index 10) and the countdown (z-index 5). */
+.kf-settings-backdrop {
+  z-index: 100;
+}
+
 .kf-settings {
   display: flex;
   flex-direction: column;

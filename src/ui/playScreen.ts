@@ -11,6 +11,7 @@ import { createCountdownOverlay, createPauseOverlay } from './pauseOverlay';
 import { createPlayHud } from './playHud';
 import { renderPlayKeyboard, setNoteNamesVisible } from './playKeyboard';
 import { loadPlaySong } from './playSong';
+import { isSettingsOpen } from './settingsOverlay';
 import './playScreen.css';
 
 const APPROACH_TIME = 2;
@@ -172,6 +173,7 @@ class PlayScreen extends HTMLElement {
     // The pause screen is created on the first pause, so play without pausing never builds it
     let pauseOverlay: ReturnType<typeof createPauseOverlay> | undefined;
     const startCountdown = () => {
+      if (isSettingsOpen()) return; // never resume behind the settings overlay (#29)
       phase = 'countdown';
       countdownStartedAt = readTime();
       pauseOverlay?.hide();
@@ -195,6 +197,7 @@ class PlayScreen extends HTMLElement {
     };
 
     window.addEventListener('keydown', (event) => {
+      if (isSettingsOpen()) return; // the settings overlay (#29) uses the keys
       if (event.code === 'Space') {
         event.preventDefault(); // no page scroll or button click
         if (event.repeat) return;

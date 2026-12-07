@@ -24,6 +24,11 @@ export interface SettingsOverlay {
 
 let current: SettingsOverlay | undefined;
 
+/** True while the settings overlay is open. Screens use it to ignore their own keys (#29). */
+export function isSettingsOpen(): boolean {
+  return current !== undefined;
+}
+
 function applyVolume(volume: number): void {
   try {
     setVolume(volume);
@@ -45,7 +50,7 @@ function createRow(label: string, ...controls: HTMLElement[]): HTMLDivElement {
  * Opens the settings as an overlay on top of the current screen (#29).
  * It is not a screen change, so the screen below (for example a paused play screen) keeps
  * its state. Volume and note-name changes are applied and saved at once. Only one overlay
- * can be open: calling this again returns the open one.
+ * can be open: calling this again returns the open one. While it is open, Tab stays inside it.
  */
 export function openSettings(options: SettingsOverlayOptions = {}): SettingsOverlay {
   if (current) return current;
@@ -94,15 +99,37 @@ export function openSettings(options: SettingsOverlayOptions = {}): SettingsOver
 
   // createModal has no neutral kind yet, so 'success' (green) is used for the frame.
   const modal = createModal('success', content);
+  // Above the pause screen (z-index 10) and the countdown (z-index 5) of the play screen.
+  modal.element.classList.add('kf-settings-backdrop');
   modal.element.querySelector('[role="dialog"]')?.setAttribute('aria-label', 'Settings');
 
+  const lifetime = new AbortController();
   const overlay: SettingsOverlay = { close };
   function close(): void {
     if (current !== overlay) return;
+    lifetime.abort();
     modal.close();
     current = undefined;
     onClose?.();
   }
+
+  // Keep Tab inside the overlay so the buttons of the screen below cannot be reached.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const buttons = Array.from(modal.element.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (!first || !last) return;
+    const active = document.activeElement;
+    const inside = active instanceof Node && modal.element.contains(active);
+    if (event.shiftKey && (!inside || active === first)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (!inside || active === last)) {
+      event.preventDefault();
+      first.focus();
+    }
+  }, { signal: lifetime.signal });
 
   parent.append(modal.element);
   current = overlay;
