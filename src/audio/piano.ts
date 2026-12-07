@@ -21,8 +21,16 @@ function createInstrument(output: Gain, held: boolean): PolySynth<Synth> {
   return instrument.connect(output);
 }
 
+/** Linear gain for the current volume (0–100). 0 is silent. */
+function currentGain(): number {
+  const decibels = -40 + (volume / 100) * 40;
+  return volume === 0 ? 0 : 10 ** (decibels / 20);
+}
+
 function createPiano() {
-  const output = new Gain().toDestination();
+  // Start at the current volume. Setting gain.value later takes effect only after Tone's
+  // lookAhead (0.1 s), so the first sound would play at full volume.
+  const output = new Gain(currentGain()).toDestination();
   return { output, taps: undefined as PolySynth<Synth> | undefined, keys: new Map<number, KeyVoice>() };
 }
 
@@ -36,8 +44,7 @@ function getPiano() {
 
 function applyVolume(): void {
   if (!piano) return;
-  const decibels = -40 + (volume / 100) * 40;
-  piano.output.gain.value = volume === 0 ? 0 : 10 ** (decibels / 20);
+  piano.output.gain.value = currentGain();
 }
 
 /** Call directly from a user gesture so the browser can enable audio. */
