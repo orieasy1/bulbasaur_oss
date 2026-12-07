@@ -1,0 +1,229 @@
+/* Play options screen (#22, design page 3 top). Colors, fonts, buttons, panels, and bars come from theme.css (#18). */
+
+.kf-options {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-height: 100vh;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 40px 32px 140px;
+  box-sizing: border-box;
+  font-family: var(--kf-font);
+}
+
+/* Header */
+.kf-options__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.kf-options__title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.kf-options .kf-title {
+  font-family: var(--kf-font);
+  font-size: 28px;
+  text-shadow: none;
+}
+
+.kf-options__song {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.kf-options__song-label {
+  font-size: 10px;
+  color: var(--kf-white);
+}
+
+.kf-options__song-title {
+  font-size: 18px;
+  color: var(--kf-green);
+}
+
+/* Two panels side by side; stacked on narrow screens */
+.kf-options__panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 860px) {
+  .kf-options__panels {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kf-options__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+}
+
+.kf-options__panel .kf-text {
+  font-family: var(--kf-font);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* Key guide */
+.kf-options__keys {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kf-options__key-row {
+  display: flex;
+  gap: 6px;
+}
+
+.kf-options__key-row:first-child {
+  margin-left: 21px; /* the top row starts half a key to the right, like a keyboard */
+}
+
+.kf-options__key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 36px;
+  height: 40px;
+  box-sizing: border-box;
+  font-size: 12px;
+}
+
+.kf-options__key-note {
+  font-size: 7px;
+}
+
+.kf-options__key--white {
+  background: var(--kf-white);
+  color: var(--kf-bg);
+}
+
+.kf-options__key--black {
+  background: var(--kf-pink);
+  color: var(--kf-bg);
+}
+
+.kf-options__key--unused {
+  border: 2px dashed var(--kf-gray);
+  color: var(--kf-gray);
+}
+
+/* Legend */
+.kf-options__legend {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 9px;
+}
+
+.kf-options__legend-keys {
+  padding: 4px 6px;
+  text-align: center;
+  color: var(--kf-bg);
+}
+
+.kf-options__legend-keys--white {
+  background: var(--kf-white);
+}
+
+.kf-options__legend-keys--black {
+  background: var(--kf-pink);
+}
+
+.kf-options__legend-keys--space {
+  background: var(--kf-green);
+}
+
+.kf-options__legend-label {
+  color: var(--kf-white);
+}
+
+/* Speed and volume */
+.kf-options__control {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.kf-options__control-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.kf-options__label {
+  font-size: 12px;
+  color: var(--kf-white);
+}
+
+.kf-options__value {
+  font-size: 16px;
+  color: var(--kf-green);
+}
+
+.kf-options__control .kf-segments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  width: 100%;
+}
+
+.kf-options__control .kf-segment {
+  width: 100%;
+  height: 24px;
+}
+
+.kf-options__scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  color: var(--kf-white);
+}
+
+/* Note names */
+.kf-options__note-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.kf-options__note-names {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kf-options__hint {
+  font-size: 9px;
+  color: var(--kf-dim);
+}
+
+/* Bottom buttons */
+.kf-options__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 24px;
+}
+
+.kf-options__actions .kf-button--primary {
+  min-width: 360px;
+  font-size: 18px;
+}

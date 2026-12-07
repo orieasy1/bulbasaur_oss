@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameNote } from '../src/types/game';
 import { createGameClock } from '../src/core/gameClock';
 import { collectMissed, createNoteStates, judgeKey, judgeTiming } from '../src/core/judgment';
-import { PLAYBACK_SPEEDS, formatSpeed } from '../src/core/playbackSpeed';
+import { PLAYBACK_SPEEDS, formatHudSpeed, formatSpeed } from '../src/core/playbackSpeed';
 
 function note(id: number, pitchClass: number, startTime: number): GameNote {
   return { id, pitchClass, key: 'KeyA', startTime, sounds: [{ pitch: 60 + pitchClass, duration: 0.5, velocity: 0.8 }] };
@@ -25,6 +25,12 @@ describe('playback speeds', () => {
     expect(formatSpeed(1)).toBe('1.00x');
     expect(formatSpeed(0.25)).toBe('0.25x');
     expect(formatSpeed(2)).toBe('2.00x');
+  });
+
+  it('formats the speed for the HUD tag like the design', () => {
+    expect(PLAYBACK_SPEEDS.map(formatHudSpeed)).toEqual([
+      'x0.25', 'x0.5', 'x0.75', 'x1.0', 'x1.25', 'x1.5', 'x1.75', 'x2.0',
+    ]);
   });
 });
 

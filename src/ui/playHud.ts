@@ -1,19 +1,20 @@
 import { START_LIVES } from '../core/result';
 import { formatScore } from '../core/scoring';
-import type { Judgment, PlayState } from '../types/game';
+import { formatHudSpeed } from '../core/playbackSpeed';
+import type { Judgment, PlaybackSpeed, PlayState } from '../types/game';
 import { createSegmentBar, createTag, createText } from './components';
 
 const PROGRESS_CELLS = 24;
 const FEEDBACK_SECONDS = 0.6;
 const LABELS: Record<Judgment, string> = { perfect: 'Perfect', good: 'Good', miss: 'Miss' };
 
-export function createPlayHud(title: string, duration: number) {
+export function createPlayHud(title: string, duration: number, speed: PlaybackSpeed = 1) {
   const element = document.createElement('div');
   element.className = 'kf-play__stats';
 
   const song = document.createElement('div');
   song.className = 'kf-play__song';
-  song.append(createTag(`♪ ${title}`), createTag('x1.0', 'green'));
+  song.append(createTag(`♪ ${title}`), createTag(formatHudSpeed(speed), 'green'));
 
   const progress = createSegmentBar({ total: PROGRESS_CELLS, filled: 0, markCurrent: true });
   progress.element.classList.add('kf-play__progress');
