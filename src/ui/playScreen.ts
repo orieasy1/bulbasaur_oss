@@ -1,4 +1,5 @@
 import { setVolume, startNotes, stopAll, stopNotes } from '../audio/piano';
+import { countdownNumber } from '../core/countdown';
 import { createGameClock } from '../core/gameClock';
 import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT } from '../core/noteGeometry';
 import { getOutputPitch, octaveOf } from '../core/octave';
@@ -7,6 +8,7 @@ import { createPlayInput } from '../core/playInput';
 import { createPlaySession } from '../core/playSession';
 import { getSettings } from '../storage/settings';
 import type { GameResult, Judgment, PlaybackSpeed } from '../types/game';
+import { createCountdownOverlay, createPauseOverlay } from './pauseOverlay';
 import { createPlayHud } from './playHud';
 import { renderPlayKeyboard } from './playKeyboard';
 import { loadPlaySong } from './playSong';
@@ -14,10 +16,20 @@ import './playScreen.css';
 
 const APPROACH_TIME = 2;
 
+/** Moves from the pause screen (#27) */
+export interface PauseActions {
+  songSelect: () => void;
+  startOver: () => void;
+}
+
+/** countdown → playing ⇄ paused (#27) */
+type Phase = 'countdown' | 'playing' | 'paused';
+
 class PlayScreen extends HTMLElement {
   songId = '';
   speed: PlaybackSpeed = 1;
   onFinish: (result: GameResult) => void = () => {};
+  pauseActions: PauseActions = { songSelect: () => {}, startOver: () => {} };
   private load?: AbortController;
   private frame?: number;
   private stopInput?: () => void;
@@ -81,7 +93,10 @@ class PlayScreen extends HTMLElement {
     const speedLabel = document.createElement('span');
     speedLabel.className = 'kf-play__speed';
     speedLabel.textContent = formatSpeed(this.speed);
-    hud.append(speedLabel);
+    const pauseHint = document.createElement('span');
+    pauseHint.className = 'kf-play__hint';
+    pauseHint.textContent = 'SPACE: PAUSE';
+    hud.append(speedLabel, pauseHint);
     lanes.append(playHud.feedback);
     playHud.updateState(session.getState());
     playHud.updateTime(0);
@@ -99,12 +114,8 @@ class PlayScreen extends HTMLElement {
       return true;
     };
     const blocks = notes.map((note) => ({ note, duration: noteDuration(note), lane: noteLane(note.pitchClass) }));
-    const clock = createGameClock(
-      () => performance.now() / 1000,
-      song.value.song.duration,
-      APPROACH_TIME,
-      this.speed,
-    );
+    const readTime = () => performance.now() / 1000;
+    const clock = createGameClock(readTime, song.value.song.duration, APPROACH_TIME, this.speed);
 
     const settings = getSettings();
     try {
@@ -152,16 +163,59 @@ class PlayScreen extends HTMLElement {
       input.releaseAll();
     };
 
+    // Countdown and pause (#27)
+    let phase: Phase = 'countdown';
+    let started = false;
+    let countdownStartedAt = readTime();
+    const countdown = createCountdownOverlay();
+    lanes.append(countdown.element);
+
+        // The pause screen is created on the first pause, so play without pausing never builds it
+    let pauseOverlay: ReturnType<typeof createPauseOverlay> | undefined;
+    const startCountdown = () => {
+      phase = 'countdown';
+      countdownStartedAt = readTime();
+      pauseOverlay?.hide();
+    };
+    const pause = () => {
+      if (phase === 'paused') return;
+      clock.pause();
+      releaseAll();
+      phase = 'paused';
+      countdown.hide();
+      if (!pauseOverlay) {
+        pauseOverlay = createPauseOverlay({
+          songTitle: song.value.song.title,
+          onResume: startCountdown,
+          onSongSelect: () => this.pauseActions.songSelect(),
+          onStartOver: () => this.pauseActions.startOver(),
+        });
+        this.append(pauseOverlay.element);
+      }
+      pauseOverlay.show();
+    };
+
     window.addEventListener('keydown', (event) => {
+      if (event.code === 'Space') {
+        event.preventDefault(); // no page scroll or button click
+        if (event.repeat) return;
+        if (phase === 'playing') pause();
+        else if (phase === 'paused') startCountdown();
+        return; // ignored during the countdown
+      }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (phase !== 'playing') return; // no judgment while paused or counting down
       input.press(event);
     }, { signal: inputListeners.signal });
     window.addEventListener('keyup', (event) => {
       input.release(event.code);
     }, { signal: inputListeners.signal });
     window.addEventListener('blur', releaseAll, { signal: inputListeners.signal });
+    
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) releaseAll();
+      if (!document.hidden) return;
+      if (phase === 'paused') releaseAll();
+      else pause(); // pauses automatically and releases held keys and sounds
     }, { signal: inputListeners.signal });
 
     this.stopInput = () => {
@@ -178,6 +232,20 @@ class PlayScreen extends HTMLElement {
     const draw = () => {
       if (this.frame === undefined) return;
       this.frame = undefined;
+
+      if (phase === 'countdown') {
+        const value = countdownNumber(readTime() - countdownStartedAt);
+        if (value === null) {
+          countdown.hide();
+          if (started) clock.resume();
+          else clock.start();
+          started = true;
+          phase = 'playing';
+        } else {
+          countdown.show(value);
+        }
+      }
+
       const time = clock.now();
       if (session.updateFrame(time, clock.takeEndSignal) > 0) showJudgment('miss', time);
       playHud.updateTime(time);
@@ -222,7 +290,6 @@ class PlayScreen extends HTMLElement {
       this.frame = requestAnimationFrame(draw);
     };
 
-    clock.start();
     this.frame = requestAnimationFrame(draw);
   }
 }
@@ -233,11 +300,13 @@ export function createPlayScreen(
   songId: string,
   onFinish: (result: GameResult) => void,
   speed: PlaybackSpeed = 1,
+  pauseActions?: PauseActions,
 ): HTMLElement {
   const screen = new PlayScreen();
   screen.className = 'kf-play';
   screen.songId = songId;
   screen.speed = speed;
   screen.onFinish = onFinish;
+  if (pauseActions) screen.pauseActions = pauseActions;
   return screen;
 }
