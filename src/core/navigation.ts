@@ -35,6 +35,12 @@ export const MVP_RULES: readonly NavRule[] = [
   { from: 'result', event: 'RETRY', to: 'play' },
 ];
 
+/** Moves from the pause screen (#27). The pause screen is an overlay on the play screen. */
+export const PAUSE_RULES: readonly NavRule[] = [
+  { from: 'play', event: 'SONG_SELECT', to: 'songSelect' },
+  { from: 'play', event: 'RETRY', to: 'play' }, // START OVER: same song from the beginning
+];
+
 export const INITIAL_STATE: NavState = { screen: 'title', songId: null };
 
 /**

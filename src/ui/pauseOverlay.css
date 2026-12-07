@@ -1,0 +1,65 @@
+/* Pause screen and countdown (#27). Colors and fonts come from theme.css (#18). */
+
+.kf-pause {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: rgba(0, 0, 0, 0.85);
+  text-align: center;
+}
+
+.kf-pause[hidden],
+.kf-countdown[hidden] {
+  display: none;
+}
+
+.kf-pause__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 320px;
+}
+
+.kf-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--kf-font);
+  font-size: 96px;
+  color: var(--kf-white);
+  text-shadow: 6px 6px 0 var(--kf-green);
+  pointer-events: none;
+}
+
+/* The overlays are positioned inside these areas */
+.kf-play,
+.kf-play__lane-area {
+  position: relative;
+}
+
+/* Text inside the pause screen.
+   `.kf-pause` is added to win over `h1` in style.css and `.kf-text` in theme.css. */
+.kf-pause .kf-title {
+  font-family: var(--kf-font);
+}
+
+.kf-pause .kf-pause__hint {
+  font-size: 12px;
+  color: var(--kf-dim);
+}
+
+/* SPACE hint in the HUD (#27) */
+.kf-play__hint {
+  font-family: var(--kf-font);
+  font-size: 10px;
+  color: var(--kf-dim);
+  white-space: nowrap;
+}

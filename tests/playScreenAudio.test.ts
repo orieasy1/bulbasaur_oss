@@ -5,6 +5,7 @@ import { createNoteStates } from '../src/core/judgment';
 import type { GameNote } from '../src/types/game';
 
 const audio = vi.hoisted(() => ({
+  setVolume: vi.fn(),
   startNotes: vi.fn(),
   stopNotes: vi.fn(),
   stopAll: vi.fn(),
@@ -22,7 +23,11 @@ class ElementStub {
   replaceChildren() {}
   setAttribute() {}
   remove() {}
-  getContext() { return {}; }
+  addEventListener() {}
+  focus() {}
+  getContext() {
+    return { setTransform() {}, clearRect() {}, fillRect() {} };
+  }
 }
 
 const windowEvents = new EventTarget();
@@ -31,6 +36,9 @@ const documentEvents = Object.assign(new EventTarget(), {
   createElement: () => new ElementStub(),
 });
 const requestFrame = vi.fn((_draw: () => void) => 1);
+
+/** Play starts after the 3-second countdown (#27), so the song clock starts at this time */
+const COUNTDOWN_MS = 3000;
 
 beforeEach(() => {
   audio.startNotes.mockReturnValue(true);
@@ -56,6 +64,7 @@ function key(type: 'keydown' | 'keyup', code: string) {
   windowEvents.dispatchEvent(Object.assign(new Event(type), { code, repeat: false }));
 }
 
+/** Opens the play screen and finishes the countdown, so the song clock starts at COUNTDOWN_MS */
 async function mount(notes: GameNote[] = [], onFinish = vi.fn(), duration = 5) {
   loadPlaySong.mockResolvedValue({
     ok: true,
@@ -66,9 +75,12 @@ async function mount(notes: GameNote[] = [], onFinish = vi.fn(), duration = 5) {
     connectedCallback(): void;
     disconnectedCallback(): void;
   };
+  vi.mocked(performance.now).mockReturnValue(0);
   const previousFrames = requestFrame.mock.calls.length;
   screen.connectedCallback();
   await vi.waitFor(() => expect(requestFrame).toHaveBeenCalledTimes(previousFrames + 1));
+  vi.mocked(performance.now).mockReturnValue(COUNTDOWN_MS);
+  requestFrame.mock.lastCall?.[0](); // the countdown ends and the clock starts
   return screen;
 }
 
@@ -106,7 +118,7 @@ test('clears audio at song end and when leaving a fresh play session', async () 
   const initial = await mount([], finish);
   try {
     key('keydown', 'KeyA');
-    vi.mocked(performance.now).mockReturnValue(7000);
+    vi.mocked(performance.now).mockReturnValue(COUNTDOWN_MS + 7000);
     requestFrame.mock.lastCall?.[0]();
     expect(audio.stopAll).toHaveBeenCalledTimes(1);
     expect(finish).toHaveBeenCalledOnce();
@@ -144,20 +156,19 @@ test.each([
     key('keydown', 'KeyA');
     expect(audio.startNotes.mock.lastCall?.[1]).toEqual([{ pitch: 60, velocity: 1 }]);
     key('keyup', 'KeyA');
-    vi.mocked(performance.now).mockReturnValue((2 + targetTime) * 1000);
+    vi.mocked(performance.now).mockReturnValue(COUNTDOWN_MS + (2 + targetTime) * 1000);
     key('keydown', correctKey);
     expect(audio.startNotes.mock.lastCall?.[1]).toEqual(target?.sounds);
   } finally {
     correct.disconnectedCallback();
   }
 
-  vi.mocked(performance.now).mockReturnValue(0);
   const wrong = await mount(notes, vi.fn(), 100);
   try {
-    vi.mocked(performance.now).mockReturnValue((2 + targetTime) * 1000);
+    vi.mocked(performance.now).mockReturnValue(COUNTDOWN_MS + (2 + targetTime) * 1000);
     key('keydown', wrongKey);
     expect(audio.startNotes.mock.lastCall?.[1]).toEqual([{ pitch: wrongPitch, velocity: 1 }]);
-    vi.mocked(performance.now).mockReturnValue((2.25 + targetTime) * 1000);
+    vi.mocked(performance.now).mockReturnValue(COUNTDOWN_MS + (2.25 + targetTime) * 1000);
     key('keydown', freeKey);
     expect(audio.startNotes.mock.lastCall?.[1]).toEqual([{ pitch: freePitch, velocity: 1 }]);
   } finally {
@@ -174,10 +185,10 @@ test('remembers the octave that actually sounded after an upper MIDI limit corre
     sounds: [{ pitch: 127, duration: 0.5, velocity: 0.7 }],
   }]);
   try {
-    vi.mocked(performance.now).mockReturnValue(2000);
+    vi.mocked(performance.now).mockReturnValue(COUNTDOWN_MS + 2000);
     key('keydown', 'KeyK');
     expect(audio.startNotes.mock.lastCall?.[1]).toEqual([{ pitch: 117, velocity: 1 }]);
-    vi.mocked(performance.now).mockReturnValue(2250);
+    vi.mocked(performance.now).mockReturnValue(COUNTDOWN_MS + 2250);
     key('keydown', 'KeyA');
     expect(audio.startNotes.mock.lastCall?.[1]).toEqual([{ pitch: 108, velocity: 1 }]);
   } finally {
@@ -192,10 +203,10 @@ test('starts a correct group at its original velocities and remembers its highes
   ];
   const screen = await mount([{ id: 1, startTime: 0, pitchClass: 0, key: 'KeyA', sounds }]);
   try {
-    vi.mocked(performance.now).mockReturnValue(2000);
+    vi.mocked(performance.now).mockReturnValue(COUNTDOWN_MS + 2000);
     key('keydown', 'KeyA');
     expect(audio.startNotes.mock.lastCall).toEqual([0, sounds]);
-    vi.mocked(performance.now).mockReturnValue(2250);
+    vi.mocked(performance.now).mockReturnValue(COUNTDOWN_MS + 2250);
     key('keydown', 'KeyS');
     expect(audio.startNotes.mock.lastCall?.[1]).toEqual([{ pitch: 74, velocity: 1 }]);
   } finally {
@@ -219,7 +230,7 @@ test('cleans up audio and input before reporting a frame failure once', async ()
   const screen = await mount(notes, finish, 8);
   try {
     key('keydown', 'KeyA');
-    vi.mocked(performance.now).mockReturnValue(10000);
+    vi.mocked(performance.now).mockReturnValue(COUNTDOWN_MS + 10000);
     const draw = requestFrame.mock.lastCall?.[0];
     draw?.();
     draw?.();
