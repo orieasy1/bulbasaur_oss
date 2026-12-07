@@ -11,6 +11,10 @@ export const DEFAULT_SETTINGS: Settings = {
 /** Only the saved fields. speed is not saved yet (see #22). */
 type SavedSettings = Pick<Settings, 'volume' | 'showNoteNames'>;
 
+type SettingsListener = (settings: Settings) => void;
+
+const listeners = new Set<SettingsListener>();
+
 function isValidVolume(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100;
 }
@@ -40,6 +44,27 @@ export function getSettings(): Settings {
   }
 }
 
+/**
+ * Calls `listener` with the new settings after they were saved. It is not called when the
+ * values are rejected or cannot be written. Returns a function that removes the listener.
+ */
+export function onSettingsChange(listener: SettingsListener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function notifyChange(settings: Settings): void {
+  for (const listener of [...listeners]) {
+    try {
+      listener({ ...settings });
+    } catch (error) {
+      console.warn('A settings listener failed.', error);
+    }
+  }
+}
+
 /** Saves the given fields after validating them. Invalid values are not saved. */
 export function saveSettings(changes: Partial<SavedSettings>): Result<Settings> {
   const current = getSettings();
@@ -64,5 +89,6 @@ export function saveSettings(changes: Partial<SavedSettings>): Result<Settings> 
   } catch (error) {
     return { ok: false, reason: `Could not save settings: ${String(error)}` };
   }
+  notifyChange(next);
   return { ok: true, value: next };
 }
