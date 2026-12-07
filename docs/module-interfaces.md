@@ -23,7 +23,12 @@ Shared data types are defined in `src/types/game.ts`. This document lists the fu
 | Judgment | #11 | `collectMissed` | `notes: GameNote[], states: NoteState[], gameTime: number` | `number[]` (note ids) | Agreed (proposed by pkyeon) |
 | Score and combo | #12 | `applyJudgment` | `state: PlayState, type: Judgment` | `PlayState` | Proposed |
 | Game result | #13 | `buildResult` | `state: PlayState, outcome: 'complete' \| 'fail'` | `GameResult` | Proposed |
-| Settings storage | #15 | `loadSettings` / `saveSettings` | none / `Settings` | `Settings` / `Result<void>` | Proposed |
+| Settings storage | #15 | `getSettings` | none | `Settings` (defaults for anything missing or invalid; `speed` is always the default 1) | Implemented |
+| Settings storage | #15 | `saveSettings` | `changes: Partial<Pick<Settings, 'volume' \| 'showNoteNames'>>` | `Result<Settings>` (invalid values are not saved) | Implemented |
+| Settings storage | #29 | `onSettingsChange` | `listener: (settings: Settings) => void` | Unsubscribe function `() => void` (called after a successful save) | In PR (#29) |
+| Settings overlay | #29 | `openSettings` | `options?: { parent?: HTMLElement; onClose?: () => void }` | `{ close: () => void }` (only one overlay is open at a time) | In PR (#29) |
+| Settings overlay | #29 | `isSettingsOpen` | none | `boolean` | In PR (#29) |
+| Play keyboard | #29 | `setNoteNamesVisible` | `element: HTMLElement, visible: boolean` | `void` | In PR (#29) |
 | Play input | #24 | `onNoteOn` (per play session) | `listener: (pitchClass: number, songTime: number) => void` | Unsubscribe function `() => void` | In PR (#24) |
 | Play input | #24 / #25 | `onNoteOff` (per play session) | `listener: (pitchClass: number) => void` | Unsubscribe function `() => void` | In PR (#25) |
 | Key sound | #25 | `initAudio` | none | `Promise<Result<void>>` | In PR (#25) |
@@ -60,6 +65,23 @@ development fixture fallback.
 - The app dispatches `go({ type: 'FINISH', result })`. The transition requires the payload and
   stores it on `NavState.result` for #28. Leaving the result screen clears the payload.
   `RETRY` keeps `NavState.songId` and creates a new play screen.
+
+## Settings overlay (#29)
+
+- The settings open as an overlay on top of the current screen, not as a screen change, so the
+  screen below keeps its state. A screen with a settings button calls `openSettings()` from the
+  button. The title, song selection, play options, and pause screens do this.
+- Pass `onClose` to put the focus back on the button after the overlay closes.
+- Only one overlay is open at a time. While it is open, `isSettingsOpen()` returns `true`. A screen
+  that listens to keys on `window` must ignore them while it is `true`. The play screen does this
+  so SPACE does not resume a paused song behind the overlay.
+- A screen that shows a saved value either reads it again with `getSettings()` when the overlay
+  closes (the play options screen does this) or subscribes with `onSettingsChange` while the screen
+  exists (the play screen updates the keyboard note names this way). Unsubscribe when the screen
+  is removed.
+- The overlay saves the volume and the note-name setting at once and applies the volume with
+  `setVolume`. The playback speed is not saved: `getSettings()` always returns the default speed,
+  and the selected speed is kept in the navigation state (#22).
 
 ## Decisions and deferred items
 
