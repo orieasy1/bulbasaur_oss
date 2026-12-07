@@ -3,7 +3,6 @@ import { countdownNumber } from '../core/countdown';
 import { createGameClock } from '../core/gameClock';
 import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT } from '../core/noteGeometry';
 import { getOutputPitch, octaveOf } from '../core/octave';
-import { formatSpeed } from '../core/playbackSpeed';
 import { createPlayInput } from '../core/playInput';
 import { createPlaySession } from '../core/playSession';
 import { getSettings } from '../storage/settings';
@@ -88,15 +87,12 @@ class PlayScreen extends HTMLElement {
     const noteStates = song.value.states;
     const states = new Map(noteStates.map((state) => [state.noteId, state]));
     const session = createPlaySession(notes, noteStates, this.speed);
-    const playHud = createPlayHud(song.value.song.title, song.value.song.duration);
+    const playHud = createPlayHud(song.value.song.title, song.value.song.duration, this.speed);
     hud.append(playHud.element);
-    const speedLabel = document.createElement('span');
-    speedLabel.className = 'kf-play__speed';
-    speedLabel.textContent = formatSpeed(this.speed);
     const pauseHint = document.createElement('span');
     pauseHint.className = 'kf-play__hint';
     pauseHint.textContent = 'SPACE: PAUSE';
-    hud.append(speedLabel, pauseHint);
+    hud.append(pauseHint);
     lanes.append(playHud.feedback);
     playHud.updateState(session.getState());
     playHud.updateTime(0);
@@ -170,7 +166,7 @@ class PlayScreen extends HTMLElement {
     const countdown = createCountdownOverlay();
     lanes.append(countdown.element);
 
-        // The pause screen is created on the first pause, so play without pausing never builds it
+    // The pause screen is created on the first pause, so play without pausing never builds it
     let pauseOverlay: ReturnType<typeof createPauseOverlay> | undefined;
     const startCountdown = () => {
       phase = 'countdown';
@@ -211,7 +207,6 @@ class PlayScreen extends HTMLElement {
       input.release(event.code);
     }, { signal: inputListeners.signal });
     window.addEventListener('blur', releaseAll, { signal: inputListeners.signal });
-    
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) return;
       if (phase === 'paused') releaseAll();
