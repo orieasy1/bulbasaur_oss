@@ -1,12 +1,5 @@
 # KeyFall Manual Test Checklist (#31)
 
-- Date:
-- Tester:
-- Browser and version:
-- OS:
-- Audio output: Built-in laptop speakers
-- Commit hash:
-
 ## #31 Acceptance Criteria
 
 ### 01 Core (Week 14 MVP)
