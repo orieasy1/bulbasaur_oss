@@ -11,6 +11,7 @@ import {
   createToggle,
   filledCells,
 } from './components';
+import { createCreditsView } from './creditsView';
 import './settingsOverlay.css';
 
 export interface SettingsOverlayOptions {
@@ -80,13 +81,10 @@ export function openSettings(options: SettingsOverlayOptions = {}): SettingsOver
   });
 
   const closeButton = createButton('CLOSE', { onClick: () => close() });
+  const creditsButton = createButton('CREDITS', { variant: 'secondary', onClick: showCredits });
   const actions = document.createElement('div');
   actions.className = 'kf-settings__actions';
-  actions.append(
-    closeButton,
-    // Disabled until the credits screen exists (#30).
-    createButton('CREDITS', { variant: 'secondary', disabled: true }),
-  );
+  actions.append(closeButton, creditsButton);
 
   const content = document.createElement('section');
   content.className = 'kf-settings';
@@ -101,7 +99,21 @@ export function openSettings(options: SettingsOverlayOptions = {}): SettingsOver
   const modal = createModal('success', content);
   // Above the pause screen (z-index 10) and the countdown (z-index 5) of the play screen.
   modal.element.classList.add('kf-settings-backdrop');
-  modal.element.querySelector('[role="dialog"]')?.setAttribute('aria-label', 'Settings');
+  const dialog = modal.element.querySelector<HTMLElement>('[role="dialog"]')!;
+  dialog.setAttribute('aria-label', 'Settings');
+
+  function showCredits(): void {
+    const credits = createCreditsView(() => {
+      modal.element.classList.remove('kf-settings-backdrop--credits');
+      dialog.replaceChildren(content);
+      dialog.setAttribute('aria-label', 'Settings');
+      creditsButton.focus();
+    });
+    modal.element.classList.add('kf-settings-backdrop--credits');
+    dialog.replaceChildren(credits.element);
+    dialog.setAttribute('aria-label', 'Credits');
+    credits.backButton.focus();
+  }
 
   const lifetime = new AbortController();
   const overlay: SettingsOverlay = { close };
@@ -116,9 +128,9 @@ export function openSettings(options: SettingsOverlayOptions = {}): SettingsOver
   // Keep Tab inside the overlay so the buttons of the screen below cannot be reached.
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const buttons = Array.from(modal.element.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
-    const first = buttons[0];
-    const last = buttons[buttons.length - 1];
+    const stops = dialog.querySelectorAll<HTMLElement>('button:not(:disabled), [tabindex="0"]');
+    const first = stops[0];
+    const last = stops[stops.length - 1];
     if (!first || !last) return;
     const active = document.activeElement;
     const inside = active instanceof Node && modal.element.contains(active);

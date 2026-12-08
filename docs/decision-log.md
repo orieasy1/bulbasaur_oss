@@ -4,6 +4,7 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 | Date | Decision | Related issue / PR | Notes |
 |---|---|---|---|
+| 2026-12-09 | Open credits inside the settings overlay | #30 | Keep the current screen and pause state. See “Credits.” |
 | 2026-12-07 | Open the settings as an overlay on top of the current screen instead of a screen change | #29 | Keeps the paused play screen (#27) alive. Agreed with the pause screen design in PR #66. See “Settings Overlay.” |
 | 2026-12-07 | START OVER on the pause screen restarts the same song from the beginning (like RETRY); the pause screen is an overlay on the play screen | #27 | Agreed in PR review |
 | 2026-12-07 | Judgment windows stay fixed in real time at every playback speed (song-time difference ÷ speed) | #43 | Agreed in PR review |
@@ -279,6 +280,15 @@ The original functional specification used 12 keys plus Shift to raise one octav
 - Each play session exposes `onNoteOn` with an unsubscribe function. It publishes the pitch class and current song-clock time in seconds once per new press, including negative lead-in times and excluding inputs at or after the song ends. MVP tap notes use a note-on event only.
 - Cmd, Ctrl, and Alt combinations are ignored on keydown. Keyup still releases held keys. Window blur, a hidden document, and leaving or finishing the play screen release all held keys.
 
+
+## Credits
+
+- Open credits inside the existing settings overlay. Returning to settings reuses its controls
+  and keeps the underlying screen in place.
+- Display direct runtime dependencies and the bundled font. Record development dependencies in
+  [Third-Party Licenses](third-party-licenses.md).
+- Use [Default Songs](default-songs.md) for composition titles, composer credits, and public-domain
+  status. Use the full Minuet title in credits and the shorter catalog title during play.
 
 ## Result Screen Display
 
