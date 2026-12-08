@@ -1,4 +1,5 @@
 import { createButton, createSettingsButton, createText, createTitle } from './components';
+import { openSettings } from './settingsOverlay';
 import './pauseOverlay.css';
 
 export interface PauseOverlayOptions {
@@ -32,12 +33,20 @@ export function createPauseOverlay(options: PauseOverlayOptions) {
   const hint = createText('Press SPACE or RESUME to continue.');
   hint.classList.add('kf-pause__hint');
 
+  // The settings open as an overlay above this screen (#29); closing it puts the focus back here.
+  const settingsButton = createSettingsButton({
+    disabled: false,
+    onClick: () => {
+      openSettings({ onClose: () => settingsButton.focus() });
+    },
+  });
+
   element.append(
     createTitle('PAUSE'),
     createText(options.songTitle),
     menu,
     hint,
-    createSettingsButton(), // disabled until the settings screen (#29)
+    settingsButton,
   );
 
   return {

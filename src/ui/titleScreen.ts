@@ -1,4 +1,5 @@
 import { createButton, createTag, createTitle } from './components';
+import { openSettings } from './settingsOverlay';
 import './titleScreen.css';
 
 export interface TitleScreenOptions {
@@ -18,7 +19,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
 
 /**
  * Title screen (design page 1): logo, START, SETTINGS, and the PRESS START banner.
- * SETTINGS is disabled in the MVP and is connected when the settings screen (#29) is ready.
+ * SETTINGS opens the settings overlay (#29) on top of this screen.
  */
 export function createTitleScreen({ onStart }: TitleScreenOptions): HTMLElement {
   const screen = element('section', 'kf kf-stars kf-title-screen');
@@ -29,7 +30,12 @@ export function createTitleScreen({ onStart }: TitleScreenOptions): HTMLElement 
   const menu = element('div', 'kf-title-screen__menu');
   menu.append(
     createButton('START', { onClick: onStart }),
-    createButton('SETTINGS', { variant: 'secondary', disabled: true }),
+    createButton('SETTINGS', {
+      variant: 'secondary',
+      onClick: () => {
+        openSettings();
+      },
+    }),
   );
 
   const banner = element('footer', 'kf-title-screen__banner');

@@ -5,12 +5,13 @@ import { isNoteVisible, noteDuration, noteLane, notePosition, WHITE_LANE_COUNT }
 import { getOutputPitch, octaveOf } from '../core/octave';
 import { createPlayInput } from '../core/playInput';
 import { createPlaySession } from '../core/playSession';
-import { getSettings } from '../storage/settings';
+import { getSettings, onSettingsChange } from '../storage/settings';
 import type { GameResult, Judgment, PlaybackSpeed } from '../types/game';
 import { createCountdownOverlay, createPauseOverlay } from './pauseOverlay';
 import { createPlayHud } from './playHud';
-import { renderPlayKeyboard } from './playKeyboard';
+import { renderPlayKeyboard, setNoteNamesVisible } from './playKeyboard';
 import { loadPlaySong } from './playSong';
+import { isSettingsOpen } from './settingsOverlay';
 import './playScreen.css';
 
 const APPROACH_TIME = 2;
@@ -120,6 +121,9 @@ class PlayScreen extends HTMLElement {
       console.warn('Unable to apply the saved volume.', error);
     }
     const setPressed = renderPlayKeyboard(keyboard, settings.showNoteNames);
+    const stopWatchingSettings = onSettingsChange((next) => {
+      setNoteNamesVisible(keyboard, next.showNoteNames);
+    });
     const input = createPlayInput(clock, song.value.song.duration);
     let lastSoundedOctave: number | null = null;
     const unsubscribeNoteOn = input.onNoteOn((pitchClass, songTime) => {
@@ -169,6 +173,7 @@ class PlayScreen extends HTMLElement {
     // The pause screen is created on the first pause, so play without pausing never builds it
     let pauseOverlay: ReturnType<typeof createPauseOverlay> | undefined;
     const startCountdown = () => {
+      if (isSettingsOpen()) return; // never resume behind the settings overlay (#29)
       phase = 'countdown';
       countdownStartedAt = readTime();
       pauseOverlay?.hide();
@@ -192,6 +197,7 @@ class PlayScreen extends HTMLElement {
     };
 
     window.addEventListener('keydown', (event) => {
+      if (isSettingsOpen()) return; // the settings overlay (#29) uses the keys
       if (event.code === 'Space') {
         event.preventDefault(); // no page scroll or button click
         if (event.repeat) return;
@@ -218,6 +224,7 @@ class PlayScreen extends HTMLElement {
       releaseAll();
       unsubscribeNoteOn();
       unsubscribeNoteOff();
+      stopWatchingSettings();
     };
 
     const theme = getComputedStyle(canvas);

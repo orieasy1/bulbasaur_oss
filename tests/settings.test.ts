@@ -3,8 +3,10 @@ import {
   DEFAULT_SETTINGS,
   STORAGE_KEY,
   getSettings,
+  onSettingsChange,
   saveSettings,
 } from '../src/storage/settings';
+import type { Settings } from '../src/types/game';
 
 function createFakeStorage() {
   const data = new Map<string, string>();
@@ -115,5 +117,79 @@ describe('saveSettings', () => {
       },
     });
     expect(saveSettings({ volume: 30 }).ok).toBe(false);
+  });
+});
+
+describe('onSettingsChange', () => {
+  const stops: (() => void)[] = [];
+  const listen = (listener: (settings: Settings) => void) => {
+    const stop = onSettingsChange(listener);
+    stops.push(stop);
+    return stop;
+  };
+
+  afterEach(() => {
+    for (const stop of stops.splice(0)) stop();
+  });
+
+  it('tells the listener the saved settings after a successful save', () => {
+    const listener = vi.fn();
+    listen(listener);
+    saveSettings({ volume: 30, showNoteNames: false });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith({ volume: 30, showNoteNames: false, speed: 1 });
+  });
+
+  it('tells every listener', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    listen(first);
+    listen(second);
+    saveSettings({ showNoteNames: false });
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not tell the listener when the value is rejected', () => {
+    const listener = vi.fn();
+    listen(listener);
+    saveSettings({ volume: 150 });
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('does not tell the listener when the storage cannot be written', () => {
+    const listener = vi.fn();
+    listen(listener);
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('quota exceeded');
+      },
+    });
+    saveSettings({ volume: 30 });
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('stops telling a listener after it is removed', () => {
+    const listener = vi.fn();
+    const stop = listen(listener);
+    stop();
+    saveSettings({ volume: 30 });
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('keeps saving and telling the other listeners when one listener throws', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const other = vi.fn();
+    listen(() => {
+      throw new Error('broken listener');
+    });
+    listen(other);
+    const result = saveSettings({ volume: 30 });
+    expect(result.ok).toBe(true);
+    expect(getSettings().volume).toBe(30);
+    expect(other).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

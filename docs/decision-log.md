@@ -4,6 +4,7 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 | Date | Decision | Related issue / PR | Notes |
 |---|---|---|---|
+| 2026-12-07 | Open the settings as an overlay on top of the current screen instead of a screen change | #29 | Keeps the paused play screen (#27) alive. Agreed with the pause screen design in PR #66. See “Settings Overlay.” |
 | 2026-12-07 | START OVER on the pause screen restarts the same song from the beginning (like RETRY); the pause screen is an overlay on the play screen | #27 | Agreed in PR review |
 | 2026-12-07 | Judgment windows stay fixed in real time at every playback speed (song-time difference ÷ speed) | #43 | Agreed in PR review |
 | 2026-12-05 | Confirmed result screen copy, judgment bars, and accuracy display | #28 | See “Result Screen Display.” |
@@ -24,11 +25,36 @@ Record important decisions here: scope changes, technology choices, interface ag
 
 ---
 
+## Settings Overlay
+
+- Open the settings as an overlay on top of the current screen, not as a screen change. The screen
+  manager replaces the whole screen on every move, and the play screen cleans up its session when it
+  is removed. A screen change would restart the song after opening and closing settings from the
+  pause screen (#27), which keeps the play screen alive to preserve the play state.
+- `openSettings()` can be called from any screen: title, song selection, play options (#22), and
+  pause (#27). Only one overlay is open at a time. CLOSE removes the overlay and the screen below
+  stays as it was. No screen transition rules are added.
+- Show a ten-cell volume bar (0–100) with the current value and a note-name on/off toggle. Clicking
+  a cell fills the bar up to it. Clicking the last filled cell lowers the volume by one step, so 0
+  can be reached. CREDITS stays disabled until #30.
+- Apply and save each change at once. Saved settings notify `onSettingsChange` listeners, and a
+  running play screen updates the keyboard note names without redrawing. The play options screen
+  reads the saved values again when the overlay closes.
+- While the overlay is open, the play screen ignores all keys (including SPACE, which would
+  otherwise resume the paused song), and Tab stays inside the overlay. The overlay is drawn above
+  the pause screen and the countdown.
+- Do not save the playback speed in this change. `getSettings()` always returns the default speed
+  (1). Saving the speed is left to a later issue.
+- Replace the #29 acceptance criterion about unit tests for new screen transition rules with unit
+  tests for the volume step rule and the settings listeners, plus browser checks.
+
+---
+
 ## Song Selection
 
 - Show the five built-in songs in this order: Twinkle Twinkle Little Star, Jingle Bells, Ode to Joy,
-  Greensleeves, and Minuet in G major. Exclude MIDI upload controls and keep the shared settings
-  button disabled until #29.
+  Greensleeves, and Minuet in G major. Exclude MIDI upload controls. The shared settings button
+  opens the settings overlay (#29).
 - Show the selected title, composer credit, BPM, and duration. The static seven-lane preview uses
   the selected MIDI's first two measures. Fetch only the current selection and abort superseded
   requests or requests still pending when the screen closes. Keep the play button available while

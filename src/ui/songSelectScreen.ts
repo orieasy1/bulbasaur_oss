@@ -6,6 +6,7 @@ import type { GameNote } from '../types/game';
 import { createButton, createPanel, createSettingsButton, createTag, createText, createTitle } from './components';
 import { loadSongData } from './playSong';
 import type { ScreenContext } from './screenManager';
+import { openSettings } from './settingsOverlay';
 import './songSelectScreen.css';
 
 class SongSelectScreen extends HTMLElement {
@@ -92,7 +93,14 @@ export function createSongSelectScreen({ state, go }: ScreenContext): HTMLElemen
   const panel = createPanel(createTag('DEFAULT SONG'), title, details, preview, play);
   panel.classList.add('kf-song-select__panel');
   layout.append(list, panel);
-  screen.append(header, layout, createSettingsButton());
+  // Settings open as an overlay on this screen (#29); closing it puts the focus back on the button.
+  const settingsButton = createSettingsButton({
+    disabled: false,
+    onClick: () => {
+      openSettings({ onClose: () => settingsButton.focus() });
+    },
+  });
+  screen.append(header, layout, settingsButton);
 
   const renderSelection = () => {
     rows.forEach((row, index) => {
