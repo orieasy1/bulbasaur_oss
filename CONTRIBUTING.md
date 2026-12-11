@@ -54,7 +54,7 @@ fix/18                       ●─●                 (issue #18 → PR → squ
 
 - **`main`** contains only code that passed review and CI. It must run at any time.
 - **Work branches** are created from `main` for each issue and deleted after merging.
-- We do not use intermediate branches such as `develop`. For a team of four they add overhead without benefit.
+- We do not use intermediate branches such as `develop`. The three-person team works directly from `main`.
 
 ### 3-2. Branch names
 
@@ -288,7 +288,7 @@ git branch -d feature/12-keyword-search    # delete the local branch
 | Done | Merged | Automatic |
 
 - When you start working, **move your card to In progress yourself**. A board that does not match reality is useless.
-- Each person may have **at most two** cards in In progress at a time.
+- In progress has a board-wide limit of **three** cards. Each person may have **at most two** of those cards at a time.
 - **When cards pile up in In review, review before starting new work.**
 - If a card stays in In progress for more than three days, comment on the issue with your progress or blocker.
 - Do not work on anything that is not on the board. Unplanned work becomes an issue first.
