@@ -1,7 +1,12 @@
 # bulbasaur_oss Repository Setup Guide
 
-This is a list of settings that the repository maintainer configures once.
-The rules team members follow are in `CONTRIBUTING.md`. This document covers the settings that make GitHub **enforce those rules automatically**.
+This document records the initial repository setup. The current settings are listed below. See `CONTRIBUTING.md` for the team workflow.
+
+- The team has three members. The repository owner invites two collaborators.
+- The active ruleset for the default branch is `collab`. It requires two approvals and allows merge commits, squash merges, and rebase merges.
+- The board-wide In progress limit is three cards.
+- The current milestones are listed in [Milestones](#5-2-milestones-issues--milestones).
+- Unchecked items record setup or verification steps for a maintainer to review.
 
 > Order: 1 → 2 → 3 → 4 → 5 → 6 → 7.
 > Push the initial files (step 2) to `main` before enabling branch protection (step 4).
@@ -91,15 +96,13 @@ Thumbs.db
 | Section | Setting | Reason |
 |---|---|---|
 | Features | Issues ✅ / Projects ✅ | Use issues and the project board |
-| Pull Requests | **Allow merge commits ☐ (uncheck)** | Use a single merge method |
-| Pull Requests | **Allow squash merging ✅** (Default message: Pull request title) | Use Squash and merge only |
-| Pull Requests | **Allow rebase merging ☐ (uncheck)** | Use a single merge method |
-| Pull Requests | Always suggest updating pull request branches ✅ | Show the Update branch button on pull requests |
-| Pull Requests | **Automatically delete head branches ✅** | Delete branches automatically after merging |
+| Pull Requests | TODO(verify): Check which merge methods are enabled and the default squash commit message | The repository settings determine which methods are available in the merge menu |
+| Pull Requests | TODO(verify): Check whether updating pull request branches is always suggested | Show the Update branch button on pull requests |
+| Pull Requests | TODO(verify): Check whether head branches are automatically deleted | Delete branches automatically after merging |
 
 **Settings → Collaborators**
 
-- Invite the three other team members with **Add people** (role: Write)
+- Invite the two other team members (`pkyeon` and `gimminseo209`) with **Add people** (role: Write)
 - Confirm that each member **accepted the invitation** by email or GitHub notification
 
 ---
@@ -110,21 +113,21 @@ Thumbs.db
 
 | Field | Setting |
 |---|---|
-| Ruleset name | `protect-main` |
+| Ruleset name | `collab` |
 | Enforcement status | **Active** |
-| Bypass list | **Leave empty** (maintainers follow the rules too) |
+| Bypass list | TODO(verify): Check the bypass list in repository settings |
 | Target branches | Add target → **Include default branch** |
 
-**Rules to enable**
+**Ruleset checklist**
 
 - [ ] **Restrict deletions** — prevents deleting `main`
 - [ ] **Require a pull request before merging**
-  - Required approvals: **1**
-  - **Dismiss stale pull request approvals when new commits are pushed** ✅
-  - **Require conversation resolution before merging** ✅
-  - Allowed merge methods: **Squash**
+  - Required approvals: **2**
+  - Dismiss stale pull request approvals when new commits are pushed: **Off in `collab`**
+  - Require conversation resolution before merging: **Off in `collab`**
+  - Allowed merge methods in `collab`: **Merge, Squash, and Rebase**
 - [ ] **Require status checks to pass** — add the check name after the CI workflow (`ci.yml`) has been created and has run at least once
-  - Require branches to be up to date before merging ✅
+  - TODO(verify): Confirm the required check name and whether up-to-date branches are required in repository settings
 - [ ] **Block force pushes**
 
 → Click **Create**
@@ -157,13 +160,16 @@ The issue templates specify `labels: feature`, `labels: bug`, and `labels: refac
 
 The priority labels keep their Korean names because the issue list already uses them. If you rename them in English (for example, `P1-required` and `P2-optional`), update the issue list to match.
 
-### 5-2. Milestones (Issues → Milestones → New milestone)
+### 5-2. Milestones (Issues → Milestones)
 
 | Milestone | Content |
 |---|---|
-| `W12 Proposal` | Setup and initial issues needed for the recorded proposal |
-| `W13 Checkpoint` | The first features shown at the mid-project checkpoint |
-| `W15 Final` | Features and documentation up to the final submission |
+| `1. Project Foundation` | Repository and project setup |
+| `2. Core Game Engine` | MIDI parsing and core game logic |
+| `3. Playable MVP` | The initial playable game |
+| `4. Gameplay Enhancements` | Additional gameplay features |
+| `5. Integration & Release` | Integration and release work |
+| `user uploading function (out of scope)` | Deferred MIDI upload work |
 
 Set the due dates to match the announced submission dates.
 
@@ -176,7 +182,7 @@ The board was already created from the Kanban template, so only check the items 
 **Board, top right ⋯ → Settings**
 
 - [ ] Project name: confirm that `bulbasaur_oss_kanban` was saved
-- [ ] **Manage access**: add the three other members with **Write** access
+- [ ] **Manage access**: add the two other members with **Write** access
 - [ ] **Visibility**: **Public** (the instructor must be able to open the board from a link)
 
 **Repository → Projects tab**
@@ -185,8 +191,8 @@ The board was already created from the Kanban template, so only check the items 
 
 **Column settings (⋯ next to each column title)**
 
-- [ ] Change the WIP limit of In progress to **8** (2 per person × 4 people)
-- [ ] Keep the WIP limit of In review at **5**
+- [ ] Confirm the board-wide WIP limit of In progress is **3**
+- [ ] TODO(verify): Confirm the In review WIP limit (initial target: **5**)
 
 **Board, top right → Workflows**
 
@@ -215,7 +221,7 @@ After finishing the setup, check once that the actual workflow behaves as expect
 5. [ ] On that branch, add one line to `docs/decision-log.md` and push
 6. [ ] Open a pull request → check that the template is filled in automatically, and that the card moves to **In review** after you enter `closes #1`
 7. [ ] Request a review from a team member → confirm that the merge button is blocked before approval
-8. [ ] After approval, confirm that only **Squash and merge** is available → merge
+8. [ ] After approval, confirm that the merge menu offers the configured methods → merge
 9. [ ] Confirm that the issue closed automatically, the card moved to **Done**, and the branch was deleted automatically
 
 This test pull request can remain as the team's first collaboration record.

@@ -15,14 +15,23 @@ Record important decisions here: scope changes, technology choices, interface ag
 | 2026-12-04 | Key sounds sustain while the key is held and release when the key is lifted | #25 | Note-off releases only the voices started by that key. Focus loss, a hidden tab, and play session teardown silence all voices. Judgment still uses key-down timing. |
 | 2026-12-04 | Use the last sounded octave when there is no target | #25 / #42 | Start in octave 4. For a correct group, remember its highest original pitch. For a fallback sound, remember the emitted pitch after MIDI range correction. |
 | 2026-12-03 | Judgment target rule: same pitch class within ±150 ms first, otherwise the nearest note within ±150 ms becomes a wrong-key Miss, otherwise no target | #11 | Confirmed in PR #38 review |
-| 2026-12-01 | Updated the sound experiment page: removed Shift octave, applied Context-aware Octave (design doc, section 5) | #6 | Pending team review |
+| 2026-12-01 | Updated the sound experiment page: removed Shift octave, applied Context-aware Octave (design doc, section 5) | #6 | Accepted (PR #35) |
 | 2026-11-30 | Set initial upload limits: 5 MB file size, 10-minute song length | I-08 | Adjust after testing real MIDI files |
-| 2026-11-30 | Defined the shared game data model (GameNote with grouped sounds, NoteState, Song, Result-style errors) | I-06 | Pending team approval in PR |
+| 2026-11-30 | Defined the shared game data model (GameNote with grouped sounds, NoteState, Song, Result-style errors) | I-06 | Accepted (PR #37) |
 | 2026-11-30 | Adopted MIDI conversion rules: track selection, note grouping, highest-note chord reduction, tap notes only | I-04 | See "MIDI Conversion and Game Data Model" |
 | 2026-11-30 | Removed Shift octave switching; adopted Pitch Class Mapping (12 keys, original pitch preserved, no 2-octave limit) | I-04 | Scope change from the functional specification |
-| 2026-11-30 | Proposed Tone.PolySynth for the MVP and Tone.Sampler with Salamander piano samples as a later upgrade | #6 | Pending team confirmation of perceived delay |
-| 2026-11-27 | Proposed TypeScript and Vite as the initial technology stack | #ISSUE_NUMBER | Pending team approval |
+| 2026-11-30 | Proposed Tone.PolySynth for the MVP and Tone.Sampler with Salamander piano samples as a later upgrade | #6 | Issue #6 records that at least two team members confirmed that the perceived delay did not interfere with judgment. |
+| 2026-11-27 | Proposed TypeScript and Vite as the initial technology stack | #2 | Accepted (PR #32) |
 | 2026-11-19 | Adopted collaboration rules (CONTRIBUTING.md) and repository setup | - | Initial setup |
+
+## Internal issue references
+
+- `I-04` → #5, Investigate MIDI file parsing. Issue #8 lists #5 and `I-04` together in its dependencies.
+- `I-06` → #7, Define the song and note data model and module interfaces. Issue #12 also names this correspondence in its dependencies.
+- `I-08` → #9, Validate uploaded MIDI files. Issues #16 and #21 use `I-08` for file validation.
+- `I-12` → #13, Miss lives, failure condition, and result summary. The source comment for `GameResult.accuracy` names both identifiers.
+- `I-24` → #25, Key sound playback. Issue #6 refers to `I-24` as the audio implementation, and issue #25 specifies moving the sound experiment into the game.
+- `I-36` → #46, Background playback. Issue #8 uses `I-36` for playback of background notes, which issue #46 describes.
 
 ---
 
@@ -266,13 +275,15 @@ The original functional specification used 12 keys plus Shift to raise one octav
 
 **Status:** Proposed
 
+PR #40 merged MIDI conversion for issue #8. Upload validation (issue #9) was excluded by the scope decision in issue #58. TODO(verify): Confirm whether the full proposal was accepted before that scope change.
+
 
 ## Falling Notes and Song Clock (#23)
 
 - Seven white-key lanes span the canvas. Narrow pink blocks for black keys are centered on the corresponding boundaries.
 - One song clock reads monotonic seconds from `performance.now() / 1000`. Tests inject a time source. Each frame derives note positions from song time, including after a background tab resumes. The clock provides one completion signal.
 - The clock starts at -2 seconds to give the first note a full approach. A block's leading edge reaches the yellow line at its start time. Its visible length uses the longest sound in the group. Judgment still uses the note start time.
-- The built-in song loader uses the assigned melody track and creates fresh note states on each play. Until #48 is available, development mode can use `tests/test-midi/basic-melody.mid` when a built-in MIDI is missing.
+- The built-in song loader uses the assigned melody track and creates fresh note states on each play. Issue #23 used test MIDI files while the built-in songs from issue #17 were pending (merged in PR #48). In development mode, the play loader can still use `tests/test-midi/basic-melody.mid` when a built-in MIDI is missing.
 
 ## Play Keyboard and Input (#24)
 
